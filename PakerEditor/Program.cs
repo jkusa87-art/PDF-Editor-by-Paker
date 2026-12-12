@@ -1,0 +1,323 @@
+using System.Drawing;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Photino.NET;
+
+namespace PakerEditor;
+
+internal static class Program
+{
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        // polecenia instalatora / pakietów
+        // (w wersji ze Sklepu skojarzenie z PDF zapewnia manifest pakietu – nic nie zapisujemy w rejestrze)
+        if (args.Length > 0 && args[0] == "--register") { if (!AppEnv.IsPackaged) Platform.RegisterFileType(); return; }
+        if (args.Length > 0 && args[0] == "--unregister") { if (!AppEnv.IsPackaged) Platform.UnregisterFileType(); return; }
+
+        // można podać kilka plików (np. zaznaczone w Eksploratorze) – pierwszy otwiera dokument, kolejne dołącza
+        var files = args.Where(a => !a.StartsWith("--")).Select(f =>
+        {
+            if (f.StartsWith("file://", StringComparison.OrdinalIgnoreCase)) f = new Uri(f).LocalPath;
+            return Path.GetFullPath(f);
+        }).ToList();
+        new EditorWindow(files).Run();
+    }
+}
+
+/// <summary>Okno programu: Photino + wspólny interfejs z folderu web.</summary>
+internal sealed class EditorWindow
+{
+    private readonly PhotinoWindow _win;
+    private readonly LocalServer _server;
+    private readonly Dictionary<string, MemoryStream> _blobs = new();
+    private List<string> _startFiles;
+    private bool _dirty;
+    private bool _closeConfirmed;
+
+    public static string Version =>
+        typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
+
+    public EditorWindow(List<string> startFiles)
+    {
+        _startFiles = startFiles;
+        _server = new LocalServer(Path.Combine(AppContext.BaseDirectory, "web"));
+        var size = AppSettings.WindowSize;
+
+        _win = new PhotinoWindow()
+            .SetLogVerbosity(Environment.GetEnvironmentVariable("PAKER_DEVTOOLS") == "1" ? 2 : 0)
+            .SetTitle("PDF Editor by Paker")
+            .SetUseOsDefaultSize(false)
+            .SetSize(new Size(size.w, size.h))
+            .SetMinSize(420, 420)
+            .Center()
+            .SetMaximized(size.max)
+            .SetContextMenuEnabled(false)
+            .SetDevToolsEnabled(Environment.GetEnvironmentVariable("PAKER_DEVTOOLS") == "1")
+            .SetTemporaryFilesPath(AppSettings.WebDataDir)
+            .SetIconFile(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "pakereditor.ico" : "pakereditor.png"))
+            .RegisterWebMessageReceivedHandler((_, msg) => OnMessage(msg))
+            .RegisterWindowClosingHandler((_, _) => OnClosing());
+    }
+
+    public void Run()
+    {
+        _win.Load(_server.BaseUrl + "index.html");
+        _win.WaitForClose();
+        _server.Dispose();
+    }
+
+    private bool OnClosing()
+    {
+        try
+        {
+            var s = _win.Size;
+            AppSettings.SaveWindow(s.Width, s.Height, _win.Maximized);
+        }
+        catch { }
+        if (_dirty && !_closeConfirmed)
+        {
+            Send(new JsonObject { ["event"] = "requestClose" });
+            return true; // nie zamykaj – strona zapyta o zapis
+        }
+        return false;
+    }
+
+    private void Send(JsonObject msg) => _win.SendWebMessage(msg.ToJsonString());
+
+    private void Error(string message) => Send(new JsonObject { ["event"] = "error", ["message"] = message });
+
+    private void OnMessage(string raw)
+    {
+        JsonObject? m;
+        try { m = JsonNode.Parse(raw) as JsonObject; } catch { return; }
+        if (m == null) return;
+        string cmd = (string?)m["cmd"] ?? "";
+        try
+        {
+            switch (cmd)
+            {
+                case "ready": OnReady((bool?)m["autoUpdate"] ?? true); break;
+                case "checkUpdate": _ = Updater.CheckAsync(Send, manual: true); break;
+                case "updateInstall": _ = InstallUpdate(); break;
+                case "updateCancel": Updater.Cancel(); break;
+                case "blobChunk": AddChunk((string)m["id"]!, (string?)m["data"] ?? ""); break;
+                case "open": _ = OpenDialog((bool?)m["add"] ?? false); break;
+                case "openRecent": Open((string)m["path"]!, false); break;
+                case "removeRecent": Recent.Remove((string)m["path"]!); SendRecent(); break;
+                case "save": _ = Save(m); break;
+                case "saveFiles": _ = SaveFiles(m); break;
+                case "reader": OpenInReader(m); break;
+                case "title": _win.SetTitle((string?)m["title"] ?? "PDF Editor by Paker"); break;
+                case "dirty": _dirty = (bool?)m["value"] ?? false; break;
+                case "link": Platform.OpenUrl((string)m["url"]!); break;
+                case "closeConfirmed": _closeConfirmed = true; _win.Close(); break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Error(ex.Message);
+        }
+    }
+
+    private async Task InstallUpdate()
+    {
+        if (await Updater.InstallAsync(Send))
+        {
+            _closeConfirmed = true;
+            _win.Close();
+        }
+    }
+
+    private void OnReady(bool autoUpdate)
+    {
+        Send(new JsonObject
+        {
+            ["event"] = "info",
+            ["platform"] = OperatingSystem.IsWindows() ? "windows" : "linux",
+            ["version"] = Version,
+            ["reader"] = Platform.ReaderPath() != null,
+            ["recent"] = RecentJson(),
+            ["repo"] = Updater.Repo,
+            // wersję z Microsoft Store aktualizuje Sklep – bez własnego aktualizatora
+            ["store"] = AppEnv.IsPackaged,
+        });
+        for (int i = 0; i < _startFiles.Count; i++) Open(_startFiles[i], i > 0);
+        _startFiles = new();
+        if (autoUpdate && !AppEnv.IsPackaged) _ = Updater.CheckAsync(Send, manual: false);
+    }
+
+    private JsonArray RecentJson()
+    {
+        var arr = new JsonArray();
+        foreach (var p in Recent.List())
+            arr.Add(new JsonObject { ["name"] = Path.GetFileName(p), ["path"] = p });
+        return arr;
+    }
+
+    private void SendRecent() => Send(new JsonObject { ["event"] = "recent", ["recent"] = RecentJson() });
+
+    private void Open(string path, bool add)
+    {
+        if (!File.Exists(path))
+        {
+            Recent.Remove(path);
+            SendRecent();
+            Error(Path.GetFileName(path) + ": nie znaleziono pliku / file not found");
+            return;
+        }
+        if (path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) Recent.Add(path);
+        Send(new JsonObject
+        {
+            ["event"] = "load",
+            ["name"] = Path.GetFileName(path),
+            ["path"] = path,
+            ["url"] = _server.RegisterDocument(path),
+            ["add"] = add,
+        });
+        SendRecent();
+    }
+
+    private static readonly string[] ImagePatterns = { "*.jpg", "*.jpeg", "*.png", "*.gif", "*.bmp", "*.webp" };
+
+    private async Task OpenDialog(bool add)
+    {
+        string dir = AppSettings.LastFolder;
+        var filters = add
+            ? new[]
+            {
+                (Lang.T("Pliki PDF i zdjęcia", "PDF files and pictures"), new[] { "*.pdf" }.Concat(ImagePatterns).ToArray()),
+                (Lang.T("Pliki PDF", "PDF files"), new[] { "*.pdf" }),
+                (Lang.T("Zdjęcia", "Pictures"), ImagePatterns),
+                (Lang.T("Wszystkie pliki", "All files"), new[] { "*.*" }),
+            }
+            : new[] { (Lang.T("Pliki PDF", "PDF files"), new[] { "*.pdf" }), (Lang.T("Wszystkie pliki", "All files"), new[] { "*.*" }) };
+        var files = await _win.ShowOpenFileAsync(add ? Lang.T("Dodaj pliki", "Add files") : Lang.T("Otwórz plik PDF", "Open PDF file"), dir, add, filters);
+        if (files == null || files.Length == 0) return;
+        AppSettings.LastFolder = Path.GetDirectoryName(files[0]) ?? dir;
+        _win.Invoke(() => { foreach (var f in files) if (!string.IsNullOrEmpty(f)) Open(f, add); });
+    }
+
+    private void AddChunk(string id, string data)
+    {
+        if (!_blobs.TryGetValue(id, out var ms)) _blobs[id] = ms = new MemoryStream();
+        if (data.Length > 0)
+        {
+            var bytes = Convert.FromBase64String(data);
+            ms.Write(bytes);
+        }
+    }
+
+    private byte[] TakeBlob(JsonObject m)
+    {
+        string id = (string?)m["blob"] ?? "";
+        if (!_blobs.Remove(id, out var ms)) throw new InvalidOperationException("Brak danych pliku");
+        return ms.ToArray();
+    }
+
+    private async Task Save(JsonObject m)
+    {
+        byte[] data = TakeBlob(m);
+        string name = (string?)m["name"] ?? "dokument.pdf";
+        string? path = (string?)m["path"];
+        bool saveAs = (bool?)m["saveAs"] ?? false;
+        bool copy = (bool?)m["copy"] ?? false;
+        if (copy && !string.IsNullOrEmpty(path)) path = Path.Combine(Path.GetDirectoryName(path)!, name);
+        if (saveAs || string.IsNullOrEmpty(path))
+        {
+            string dir = !string.IsNullOrEmpty(path) ? Path.GetDirectoryName(path)! : AppSettings.LastFolder;
+            string suggested = Path.Combine(dir, copy ? name : (string.IsNullOrEmpty(path) ? name : Path.GetFileName(path)));
+            path = await _win.ShowSaveFileAsync(Lang.T("Zapisz plik PDF", "Save PDF file"), suggested,
+                new[] { (Lang.T("Pliki PDF", "PDF files"), new[] { "*.pdf" }) });
+            if (string.IsNullOrEmpty(path))
+            {
+                _win.Invoke(() => Send(new JsonObject { ["event"] = "saveCancelled" }));
+                return;
+            }
+            if (!path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) path += ".pdf";
+        }
+        string final = path;
+        try
+        {
+            // zapis przez plik tymczasowy – przy błędzie oryginał zostaje nietknięty
+            string tmp = final + ".paker-tmp";
+            await File.WriteAllBytesAsync(tmp, data);
+            File.Move(tmp, final, overwrite: true);
+            AppSettings.LastFolder = Path.GetDirectoryName(final) ?? AppSettings.LastFolder;
+            Recent.Add(final);
+            _win.Invoke(() =>
+            {
+                Send(new JsonObject { ["event"] = "saved", ["name"] = Path.GetFileName(final), ["path"] = final, ["copy"] = copy });
+                SendRecent();
+            });
+        }
+        catch (Exception ex)
+        {
+            try { File.Delete(final + ".paker-tmp"); } catch { }
+            _win.Invoke(() => Error(ex.Message));
+        }
+    }
+
+    /// <summary>Kilka plików naraz (podział, obrazy) – pyta o folder i zapisuje je tam (bez nadpisywania istniejących).</summary>
+    private async Task SaveFiles(JsonObject m)
+    {
+        var items = new List<(string name, byte[] data)>();
+        foreach (var f in m["files"]?.AsArray() ?? new JsonArray())
+        {
+            if (f == null) continue;
+            string id = (string?)f["blob"] ?? "";
+            if (!_blobs.Remove(id, out var ms)) continue;
+            items.Add((Path.GetFileName((string?)f["name"] ?? "plik"), ms.ToArray()));
+        }
+        var dirs = await _win.ShowOpenFolderAsync(Lang.T("Wybierz folder, w którym zapisać pliki", "Choose a folder for the files"), AppSettings.LastFolder, false);
+        string? dir = dirs?.FirstOrDefault();
+        if (string.IsNullOrEmpty(dir))
+        {
+            _win.Invoke(() => Send(new JsonObject { ["event"] = "saveCancelled" }));
+            return;
+        }
+        try
+        {
+            foreach (var (name, data) in items)
+            {
+                string target = UniquePath(Path.Combine(dir, name));
+                await File.WriteAllBytesAsync(target, data);
+            }
+            AppSettings.LastFolder = dir;
+            _win.Invoke(() => Send(new JsonObject { ["event"] = "savedFiles", ["count"] = items.Count, ["folder"] = dir }));
+            Platform.OpenFolder(dir);
+        }
+        catch (Exception ex)
+        {
+            _win.Invoke(() => Error(ex.Message));
+        }
+    }
+
+    private static string UniquePath(string path)
+    {
+        if (!File.Exists(path)) return path;
+        string dir = Path.GetDirectoryName(path)!, stem = Path.GetFileNameWithoutExtension(path), ext = Path.GetExtension(path);
+        for (int i = 2; ; i++)
+        {
+            string p = Path.Combine(dir, $"{stem} ({i}){ext}");
+            if (!File.Exists(p)) return p;
+        }
+    }
+
+    /// <summary>Otwiera dokument w „PDF Reader by Paker” (czytanie, podpis, formularze).</summary>
+    private void OpenInReader(JsonObject m)
+    {
+        string? exe = Platform.ReaderPath();
+        if (exe == null) return;
+        string? path = (string?)m["path"];
+        if (m["blob"] != null)
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "PakerEditor");
+            Directory.CreateDirectory(dir);
+            path = Path.Combine(dir, Path.GetFileName((string?)m["name"] ?? "dokument.pdf"));
+            File.WriteAllBytes(path, TakeBlob(m));
+        }
+        if (path != null) Platform.Start(exe, path);
+    }
+}

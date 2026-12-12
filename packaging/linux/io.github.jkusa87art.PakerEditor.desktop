@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=PDF Editor by Paker
+GenericName=PDF Editor
+GenericName[pl]=Edytor PDF
+Comment=Free PDF editor – rotate, delete and reorder pages, merge, split, page numbers, watermark, password
+Comment[pl]=Darmowy edytor PDF – obracanie, usuwanie i przestawianie stron, łączenie, dzielenie, numeracja, znak wodny, hasło
+Exec=pakereditor %F
+Icon=io.github.jkusa87art.PakerEditor
+Terminal=false
+Categories=Office;Graphics;
+MimeType=application/pdf;image/jpeg;image/png;
+Keywords=PDF;editor;merge;split;rotate;edytor;scal;podziel;Paker;
+StartupWMClass=PakerEditor
