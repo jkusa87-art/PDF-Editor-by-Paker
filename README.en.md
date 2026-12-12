@@ -1,0 +1,68 @@
+<p align="center"><img src="art/pakereditor-512.png" width="160" alt="PDF Editor by Paker"></p>
+
+<h1 align="center">PDF Editor by Paker</h1>
+
+<p align="center"><b>A free PDF editor without ads – for computers and phones.</b><br>
+Part of the <a href="https://github.com/jkusa87-art/Paker">Paker</a> family of apps.<br>
+<a href="README.md">Wersja polska</a></p>
+
+<p align="center">
+  <img src="docs/screenshots/strony.png" width="74%" alt="Page thumbnails: reorder, rotate, delete">
+  <img src="docs/screenshots/telefon.png" width="22%" alt="Android version">
+</p>
+<p align="center">
+  <img src="docs/screenshots/ciemny.png" width="49%" alt="Dark theme">
+</p>
+
+## Download the latest version
+
+| | Platform | File |
+|---|---|---|
+| 💻 | **Windows** 10 / 11 | [PDFEditor-Windows.exe](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Windows.exe) |
+| 📱 | **Android** 8+ | [PDFEditor-Android.apk](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Android.apk) |
+| 🐧 | **Linux** (AppImage) | [PDFEditor-Linux.AppImage](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Linux.AppImage) |
+
+Windows also in the [Microsoft Store](https://apps.microsoft.com/detail/9P5SSN0FFCNV) (updates handled by the Store).
+
+Portable version, `.deb` and `tar.gz`: see the [releases page](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest).
+
+## Why?
+
+Online PDF editors make you upload your documents to a stranger's server, and desktop ones often ask for an
+account or a paid subscription just to rotate a page. **PDF Editor by Paker** does the same for free:
+
+- **no ads**, no account, no tracking – **your files never leave your device**,
+- **free for everyone** – including businesses, schools and public offices,
+- the same look and features on Windows, Android and Linux, and [in the browser](https://jkusa87-art.github.io/pdf-editor/).
+
+## Features
+
+- 🧱 **thumbnails of every page** – drag a page to reorder; select several at once (Ctrl/Shift, long-press on a phone)
+- 🔄 **rotate**, 🗑️ **delete**, 📄 **duplicate** pages, **insert blank pages**, extract chosen pages into a new file
+- 🧩 **merge files** – add more PDFs and pictures and arrange the pages as you like
+- ✂️ **split** – every page, every N pages, or by ranges (e.g. 1-3, 5, 8-10)
+- 🖼️ **pictures → PDF** (JPG, PNG and more) and **PDF → JPG / PNG**
+- 🔢 **page numbers** and 💧 **watermark** (accented letters supported)
+- 🗜️ **reduce file size** (recompresses images)
+- 🔒 **password** – add (AES-256) or remove; edit document properties (title, author)
+- ↩️ undo and redo for every change, page preview, 🌗 light and dark theme, Polish and English
+- 📖 “Open in PDF Reader” button (if you have [PDF Reader by Paker](https://github.com/jkusa87-art/PDF-Reader-by-Paker)); forms and metadata of the edited file are kept
+
+## Feedback, bugs, ideas
+
+Use **⋮ → Send feedback / report a bug** in the program, or:
+[feedback](https://github.com/jkusa87-art/PDF-Editor-by-Paker/issues/new?template=1-opinia.yml) ·
+[bug report](https://github.com/jkusa87-art/PDF-Editor-by-Paker/issues/new?template=2-blad.yml) ·
+[feature request](https://github.com/jkusa87-art/PDF-Editor-by-Paker/issues/new?template=3-pomysl.yml) ·
+[discussions](https://github.com/jkusa87-art/PDF-Editor-by-Paker/discussions).
+If you find the program useful, please leave a ⭐ on GitHub.
+
+## Updates
+
+The program checks for a new version once a day and offers a one-click update: Windows installs it silently and
+restarts, Android downloads the new APK and opens the system installer (Google Play builds are updated by the store),
+Linux AppImage replaces itself and the .deb package opens in your package installer.
+
+## Licence
+
+[GNU GPL v3](LICENSE.txt) – free for any use, including companies, schools and public offices. The name and logo are not covered by the licence – see [NOTICE.md](NOTICE.md). Third-party components: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
