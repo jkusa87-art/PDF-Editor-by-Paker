@@ -88,6 +88,11 @@ export async function paintOverlays(ctx, p, vp) {
     } else if (o.t === "rect") {
       const [l, t, r, b] = aabb(o.x0, o.y0, o.x1, o.y1);
       ctx.globalAlpha = o.alpha ?? 1; ctx.fillStyle = o.color; ctx.fillRect(l, t, r - l, b - t); ctx.globalAlpha = 1;
+    } else if (o.t === "ink") {
+      ctx.strokeStyle = o.color; ctx.fillStyle = o.color; ctx.lineWidth = o.w * scale; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath();
+      o.pts.forEach(([x, y], k) => { const [qx, qy] = px(x, y); if (k) ctx.lineTo(qx, qy); else ctx.moveTo(qx, qy); });
+      if (o.pts.length === 1) { const [qx, qy] = px(o.pts[0][0], o.pts[0][1]); ctx.arc(qx, qy, o.w * scale / 2, 0, 7); ctx.fill(); } else ctx.stroke();
     } else if (o.t === "img") {
       const [l, t, r, b] = aabb(o.x0, o.y0, o.x1, o.y1);
       const el = await imgEl(o.data);
@@ -122,6 +127,7 @@ export function initEdit(api) {
   let P = null, C = null, mode = "select", selId = null, scale = 1, stageW = 0, stageH = 0;
   let last = { ...DEFAULTS };
   let drag = null, editing = null;
+  let markKind = "hl", markColor = "#ffeb3b", penColor = "#1d4ed8", penW = 2;
   const layer = $("ovLayer"), stage = $("bigStage"), img = $("bigImg");
   const srcLibs = new Map(); // src → Promise<PDFDocument> (do wykrywania obrazów w pliku)
   const ctxCache = new Map();
@@ -166,6 +172,24 @@ export function initEdit(api) {
       c.items.push({ str: it.str, x: e, y: f, size, rot: (th * 180) / Math.PI, bbox: [Math.min(...xs) - 0.5, Math.min(...ys) - 0.5, Math.max(...xs) + 0.5, Math.max(...ys) + 0.5], fam, bold, ital });
     }
     return c.items;
+  }
+  async function loadFields(c) {
+    if (c.fields) return c.fields;
+    c.fields = [];
+    try {
+      const an = await c.page.getAnnotations({ intent: "display" });
+      for (const a of an) {
+        if (a.subtype !== "Widget" || a.readOnly || !a.rect) continue;
+        const ft = a.fieldType;
+        if (ft !== "Tx" && ft !== "Ch" && ft !== "Btn") continue;
+        if (ft === "Btn" && a.pushButton) continue;
+        const r = a.rect;
+        c.fields.push({ id: "f:" + (a.id || c.fields.length), ft, check: ft === "Btn", multi: !!a.multiLine,
+          bbox: [Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3])],
+          value: Array.isArray(a.fieldValue) ? a.fieldValue[0] : a.fieldValue, comb: a.comb });
+      }
+    } catch (e) { console.error(e); }
+    return c.fields;
   }
   async function loadImgs(c, p) {
     if (c.imgs) return c.imgs;
@@ -215,7 +239,8 @@ export function initEdit(api) {
     if (!same) { selId = null; if (editing) finishEdit(); }
     if (!fit()) return;
     if (mode === "select") await loadImgs(c, p);
-    if (mode === "text") await loadItems(c);
+    if (mode === "text" || mode === "mark") await loadItems(c);
+    if (mode === "form") await loadFields(c);
     if (api.curPage() !== p) return;
     await ensureFacesFor(p.ov);
     build();
@@ -257,6 +282,16 @@ export function initEdit(api) {
         d = add("hit", o.id);
         setBox(d, boxPx(o.x0, o.y0, o.x1, o.y1));
         d.style.background = o.color; d.style.opacity = o.alpha ?? 1;
+      } else if (o.t === "ink") {
+        const NS = "http://www.w3.org/2000/svg";
+        d = document.createElementNS(NS, "svg");
+        d.setAttribute("class", "ov hit ink"); d.dataset.id = o.id;
+        d.setAttribute("viewBox", `0 0 ${stageW} ${stageH}`);
+        const hp = document.createElementNS(NS, "path"); hp.setAttribute("class", "hitp"); hp.setAttribute("fill", "none"); hp.setAttribute("stroke-linecap", "round"); hp.setAttribute("stroke-linejoin", "round");
+        const vp = document.createElementNS(NS, "path"); vp.setAttribute("class", "vis"); vp.setAttribute("fill", "none"); vp.setAttribute("stroke-linecap", "round"); vp.setAttribute("stroke-linejoin", "round"); vp.style.pointerEvents = "none";
+        d.append(hp, vp);
+        layer.append(d);
+        inkPath(d, o);
       } else if (o.t === "img") {
         d = document.createElement("img");
         d.className = "ov hit"; d.dataset.id = o.id; d.src = imgStore.get(o.data)?.url || ""; d.draggable = false;
@@ -267,7 +302,16 @@ export function initEdit(api) {
         styleText(d, o);
         d.textContent = o.text;
       }
-      if (d && selId === o.id) { d.classList.add("sel"); if (o.t !== "text") addHandle(d, o.id); }
+      if (d && selId === o.id) { d.classList.add("sel"); if (o.t !== "text" && o.t !== "ink") addHandle(d, o.id); }
+    }
+    // pola formularza
+    if (mode === "form" && C.fields) {
+      if (!C.fields.length) toast(t("formNone"), 5000);
+      for (const f of C.fields) {
+        const d = add("fld", f.id); setBox(d, boxPx(...f.bbox));
+        const done = ov.find(o => o.t === "text" && o.field === f.id);
+        if (done) d.style.display = "none";
+      }
     }
     // teksty z pliku – tylko w trybie „Tekst”
     if (mode === "text" && C.items) {
@@ -290,6 +334,14 @@ export function initEdit(api) {
     d.style.left = ax + "px"; d.style.top = ay + "px";
     d.style.transform = `rotate(${C.vp.rotation - (o.rot || 0)}deg) translateY(${-ASC * o.size * scale}px)`;
   }
+  function inkPath(d, o) {
+    const pts = o.pts.map(([x, y]) => toPx(x, y));
+    let dd = pts.map((q, k) => (k ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
+    if (pts.length === 1) dd += " l0.1 0";
+    const [hp, vp] = d.querySelectorAll("path");
+    hp.setAttribute("d", dd); hp.setAttribute("stroke-width", Math.max(12, o.w * scale));
+    vp.setAttribute("d", dd); vp.setAttribute("stroke", o.color); vp.setAttribute("stroke-width", Math.max(1, o.w * scale));
+  }
   function addHandle(d, id) {
     const h = document.createElement("i");
     h.className = "rh"; h.dataset.h = id;
@@ -303,9 +355,23 @@ export function initEdit(api) {
     bar.textContent = "";
     const o = find(selId);
     const isSrcImg = selId && selId.startsWith("s:");
-    if (!o && !isSrcImg) { bar.hidden = true; return; }
-    bar.hidden = false;
     const mk = (tag, props = {}, kids = []) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids); return e; };
+    if (!o && !isSrcImg) {
+      if (mode === "mark") {
+        bar.hidden = false;
+        const kinds = [["hl", "pMarkHl"], ["ul", "pMarkUl"], ["st", "pMarkSt"]];
+        for (const [k, key] of kinds) { const b = mk("button", { textContent: t(key), className: markKind === k ? "on" : "" }); b.onclick = () => { markKind = k; if (k === "hl" && markColor === "#d32f2f") markColor = "#ffeb3b"; buildProps(); }; bar.append(b); }
+        for (const c of ["#ffeb3b", "#a5f3a0", "#ffb3d1", "#d32f2f"]) { const sw = mk("button", { className: "sw" + (markColor === c ? " on" : "") }); sw.style.background = c; sw.onclick = () => { markColor = c; buildProps(); }; bar.append(sw); }
+      } else if (mode === "pen") {
+        bar.hidden = false;
+        for (const c of ["#000000", "#1d4ed8", "#d32f2f", "#16a34a"]) { const sw = mk("button", { className: "sw" + (penColor === c ? " on" : "") }); sw.style.background = c; sw.onclick = () => { penColor = c; buildProps(); }; bar.append(sw); }
+        const w = mk("input", { type: "number", min: 0.5, max: 30, step: 0.5, value: penW, title: t("pWidth") });
+        w.onchange = () => { penW = Math.max(0.5, Math.min(30, +w.value || 2)); };
+        bar.append(w);
+      } else bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
     const del = mk("button", { title: t("pDelete"), innerHTML: '<svg><use href="#i-trash"/></svg>' });
     del.onclick = () => deleteSel();
     if (o?.t === "text") {
@@ -327,6 +393,11 @@ export function initEdit(api) {
       const col = mk("input", { type: "color", value: o.color, title: t("pColor") });
       col.onchange = () => upd(o, { color: col.value });
       bar.append(sw("#ffeb3b", 0.4, t("pHighlight")), sw("#ffffff", 1, t("pWhite")), sw("#000000", 1, t("pBlack")), col, del);
+    } else if (o?.t === "ink") {
+      for (const c of ["#000000", "#1d4ed8", "#d32f2f", "#16a34a"]) { const sw = mk("button", { className: "sw" + (o.color === c ? " on" : "") }); sw.style.background = c; sw.onclick = () => upd(o, { color: c }); bar.append(sw); }
+      const w = mk("input", { type: "number", min: 0.5, max: 30, step: 0.5, value: o.w, title: t("pWidth") });
+      w.onchange = () => upd(o, { w: Math.max(0.5, Math.min(30, +w.value || o.w)) });
+      bar.append(w, del);
     } else {
       bar.append(del);
     }
@@ -367,6 +438,7 @@ export function initEdit(api) {
     if (editing) finishEdit();
     mode = m;
     for (const b of document.querySelectorAll("#modeBar .mode")) b.classList.toggle("on", b.dataset.mode === m);
+    if (m === "sign") { mode = "select"; for (const b of document.querySelectorAll("#modeBar .mode")) b.classList.toggle("on", b.dataset.mode === "select"); openSign(); refresh(); return; }
     if (m === "image") { $("imgFile").value = ""; $("imgFile").click(); mode = "select"; for (const b of document.querySelectorAll("#modeBar .mode")) b.classList.toggle("on", b.dataset.mode === "select"); }
     else if (m !== "select") selId = null;
     refresh();
@@ -374,11 +446,8 @@ export function initEdit(api) {
   for (const b of document.querySelectorAll("#modeBar .mode")) b.onclick = () => setMode(b.dataset.mode);
 
   // ── wstawianie obrazu ──
-  $("imgFile").onchange = async e => {
-    const f = e.target.files?.[0];
-    if (!f || !P || !C) return;
-    try {
-      let bytes = new Uint8Array(await f.arrayBuffer());
+  async function placeImage(bytes, widthFrac = 0.33) {
+    {
       if (!imageKind(bytes)) { // inny format → PNG przez płótno
         const bmp = await createImageBitmap(new Blob([bytes]));
         const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
@@ -390,7 +459,7 @@ export function initEdit(api) {
       const id = newId();
       imgStore.set(id, { bytes, url, el: probe });
       // środek widocznej strony, szerokość ≈ 1/3 strony
-      const w = stageW * 0.33, h = w * probe.naturalHeight / probe.naturalWidth;
+      const w = stageW * widthFrac, h = w * probe.naturalHeight / probe.naturalWidth;
       const l = (stageW - w) / 2, tp = (stageH - h) / 2;
       const a = toPdf(l, tp + h), b2 = toPdf(l + w, tp);
       const o = { id: newId(), t: "img", data: id, x0: Math.min(a[0], b2[0]), y0: Math.min(a[1], b2[1]), x1: Math.max(a[0], b2[0]), y1: Math.max(a[1], b2[1]) };
@@ -398,8 +467,42 @@ export function initEdit(api) {
       (P.ov ||= []).push(o);
       selId = o.id;
       api.changed(); build();
-    } catch (err) { console.error(err); toast(t("imgPickFail"), 4000); }
+    }
+  }
+  $("imgFile").onchange = async e => {
+    const f = e.target.files?.[0];
+    if (!f || !P || !C) return;
+    try { await placeImage(new Uint8Array(await f.arrayBuffer())); }
+    catch (err) { console.error(err); toast(t("imgPickFail"), 4000); }
   };
+
+  // ── podpis ──
+  const pad = $("signPad"), pctx = pad.getContext("2d");
+  let signing = false, drawn = false, lastP = null;
+  function clearPad() { pctx.clearRect(0, 0, pad.width, pad.height); drawn = false; }
+  function openSign() {
+    if (!P) return;
+    clearPad();
+    $("dlgSign").showModal();
+  }
+  const padPt = e => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height]; };
+  pad.addEventListener("pointerdown", e => { signing = true; lastP = padPt(e); pad.setPointerCapture(e.pointerId); pctx.strokeStyle = "#0b1f6b"; pctx.fillStyle = "#0b1f6b"; pctx.lineWidth = 3.2; pctx.lineCap = "round"; pctx.lineJoin = "round"; pctx.beginPath(); pctx.arc(lastP[0], lastP[1], 1.6, 0, 7); pctx.fill(); drawn = true; });
+  pad.addEventListener("pointermove", e => { if (!signing) return; const q = padPt(e); pctx.beginPath(); pctx.moveTo(lastP[0], lastP[1]); pctx.lineTo(q[0], q[1]); pctx.stroke(); lastP = q; });
+  pad.addEventListener("pointerup", () => { signing = false; });
+  $("signClear").onclick = clearPad;
+  $("dlgSign").addEventListener("close", async () => {
+    if ($("dlgSign").returnValue !== "ok" || !drawn || !P) return;
+    // przytnij do narysowanego obszaru
+    const d = pctx.getImageData(0, 0, pad.width, pad.height).data;
+    let x0 = pad.width, y0 = pad.height, x1 = 0, y1 = 0;
+    for (let y = 0; y < pad.height; y++) for (let x = 0; x < pad.width; x++) if (d[(y * pad.width + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 <= x0) return;
+    const m = 6; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(pad.width - 1, x1 + m); y1 = Math.min(pad.height - 1, y1 + m);
+    const c = document.createElement("canvas"); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
+    c.getContext("2d").drawImage(pad, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+    const bytes = new Uint8Array(await (await new Promise(r => c.toBlob(r, "image/png"))).arrayBuffer());
+    await placeImage(bytes, 0.28);
+  });
 
   // ── tekst: edycja w miejscu ──
   function startEdit(o) {
@@ -451,10 +554,10 @@ export function initEdit(api) {
       return;
     }
     // istniejący obiekt
-    if (el && el.classList.contains("hit")) {
+    if (el && el.classList.contains("hit") && (mode === "select" || mode === "text" || mode === "rect" || (mode === "form" && find(id)?.t === "text"))) {
       e.preventDefault();
       const o = find(id);
-      if (mode === "text" && o?.t === "text") { select(id); startEdit(o); return; }
+      if ((mode === "text" || mode === "form") && o?.t === "text") { select(id); startEdit(o); return; }
       select(id);
       beginDrag(e, "move", id, px, py);
       return;
@@ -483,6 +586,53 @@ export function initEdit(api) {
       selId = o.id;
       api.changed();
       build();
+      startEdit(o);
+      return;
+    }
+    // pisak
+    if (mode === "pen") {
+      e.preventDefault();
+      const a = toPdf(px, py);
+      const o = { id: newId(), t: "ink", pts: [a], color: penColor, w: penW };
+      api.pushUndo();
+      (P.ov ||= []).push(o);
+      build();
+      beginDrag(e, "pen", o.id, px, py);
+      drag.moved = true; // rysowanie od razu
+      return;
+    }
+    // zakreślanie
+    if (mode === "mark") {
+      e.preventDefault();
+      const rb = document.createElement("div"); rb.className = "ov rubber"; layer.append(rb);
+      beginDrag(e, "mark", "", px, py);
+      drag.rb = rb; drag.moved = true;
+      return;
+    }
+    // pola formularza
+    if (mode === "form") {
+      const fd = el?.dataset.id?.startsWith("f:") ? C.fields.find(f => f.id === el.dataset.id) : null;
+      if (!fd) { if (selId) select(null); return; }
+      e.preventDefault();
+      const [x0, y0, x1, y1] = fd.bbox;
+      const size = Math.max(6, Math.min(14, (y1 - y0) * 0.68));
+      let o;
+      api.pushUndo();
+      if (fd.check) {
+        const sz = Math.max(6, Math.min(y1 - y0, x1 - x0) * 0.85);
+        o = { id: newId(), t: "text", field: fd.id, fieldRect: [...fd.bbox], x: x0 + (x1 - x0 - sz * 0.75) / 2, y: y0 + (y1 - y0 - sz * 0.73) / 2 + sz * 0.1, size: sz, font: "sans", b: 0, i: 0, color: "#000000", text: "✓", rot: C.vp.rotation };
+        // obrót strony: pole jest w układzie PDF, tekst też – wystarczy rot strony
+        await ensureFace("sans", 0, 0);
+        (P.ov ||= []).push(o);
+        selId = o.id; api.changed(); build();
+        return;
+      }
+      const hasVal = fd.value != null && String(fd.value) !== "";
+      o = { id: newId(), t: "text", field: fd.id, fieldRect: [...fd.bbox], x: x0 + 2, y: y0 + (y1 - y0 - size * 0.93) / 2 + size * 0.2, size, font: "sans", b: 0, i: 0, color: "#000000", text: hasVal ? String(fd.value) : "", rot: C.vp.rotation, _fresh: true,
+        cover: hasVal ? { x0, y0, x1, y1, color: "#ffffff" } : null };
+      await ensureFace("sans", 0, 0);
+      (P.ov ||= []).push(o);
+      selId = o.id; api.changed(); build();
       startEdit(o);
       return;
     }
@@ -549,6 +699,20 @@ export function initEdit(api) {
       const o = find(drag.id);
       drag.start = o ? JSON.parse(JSON.stringify(o)) : null;
     }
+    if (drag.kind === "pen") {
+      const o = find(drag.id); if (!o) return;
+      const q = toPdf(px, py), l = o.pts[o.pts.length - 1];
+      if (Math.hypot(q[0] - l[0], q[1] - l[1]) * scale < 1.5) return;
+      o.pts.push(q);
+      const dv = layer.querySelector(`[data-id="${o.id}"]`); if (dv) inkPath(dv, o);
+      return;
+    }
+    if (drag.kind === "mark") {
+      const l = Math.min(drag.px, px), t2 = Math.min(drag.py, py);
+      Object.assign(drag.rb.style, { left: l + "px", top: t2 + "px", width: Math.abs(px - drag.px) + "px", height: Math.abs(py - drag.py) + "px" });
+      drag.cur = [px, py];
+      return;
+    }
     const o = find(drag.id);
     if (!o || !drag.start) return;
     const s = drag.start;
@@ -556,6 +720,7 @@ export function initEdit(api) {
     const ddx = p1[0] - p0[0], ddy = p1[1] - p0[1];
     if (drag.kind === "move") {
       if (o.t === "text") { o.x = s.x + ddx; o.y = s.y + ddy; }
+      else if (o.t === "ink") o.pts = s.pts.map(([x, y]) => [x + ddx, y + ddy]);
       else if (o.t === "imgedit") o.bbox = [s.bbox[0] + ddx, s.bbox[1] + ddy, s.bbox[2] + ddx, s.bbox[3] + ddy];
       else { o.x0 = s.x0 + ddx; o.x1 = s.x1 + ddx; o.y0 = s.y0 + ddy; o.y1 = s.y1 + ddy; }
     } else if (drag.kind === "draw") {
@@ -572,10 +737,30 @@ export function initEdit(api) {
     }
     liveUpdate(o);
   });
+  function applyMark(ax, ay, bx, by) {
+    if (!C?.items) return;
+    const A = toPdf(Math.min(ax, bx), Math.max(ay, by)), B = toPdf(Math.max(ax, bx), Math.min(ay, by));
+    const rx0 = Math.min(A[0], B[0]), rx1 = Math.max(A[0], B[0]), ry0 = Math.min(A[1], B[1]), ry1 = Math.max(A[1], B[1]);
+    const hit = C.items.filter(it => it.bbox[0] < rx1 && it.bbox[2] > rx0 && it.bbox[1] < ry1 && it.bbox[3] > ry0);
+    const col = markKind === "hl" ? markColor : (markColor === "#ffeb3b" ? "#d32f2f" : markColor);
+    const add = [];
+    for (const it of hit) {
+      const [x0, y0, x1, y1] = it.bbox, h = y1 - y0, th = Math.max(0.8, it.size * 0.07);
+      if (markKind === "hl") add.push({ x0, y0, x1, y1, alpha: 0.4 });
+      else if (markKind === "ul") add.push({ x0, y0: y0 + h * 0.2 - th / 2, x1, y1: y0 + h * 0.2 + th / 2, alpha: 1 });
+      else add.push({ x0, y0: y0 + h * 0.42 - th / 2, x1, y1: y0 + h * 0.42 + th / 2, alpha: 1 });
+    }
+    if (!add.length) { if (markKind === "hl" && (rx1 - rx0 > 4 && ry1 - ry0 > 4)) add.push({ x0: rx0, y0: ry0, x1: rx1, y1: ry1, alpha: 0.4 }); else return; }
+    api.pushUndo();
+    (P.ov ||= []);
+    for (const r of add) P.ov.push({ id: newId(), t: "rect", ...r, color: col });
+    api.changed(); build();
+  }
   function liveUpdate(o) {
     const d = layer.querySelector(`[data-id="${o.id}"]`);
     if (!d) return;
     if (o.t === "text") styleText(d, o);
+    else if (o.t === "ink") inkPath(d, o);
     else if (o.t === "rect") setBox(d, boxPx(o.x0, o.y0, o.x1, o.y1));
     else if (o.t === "img") setBox(d, boxPx(o.x0, o.y0, o.x1, o.y1));
     else if (o.t === "imgedit") {
@@ -589,6 +774,8 @@ export function initEdit(api) {
   const endDrag = e => {
     if (!drag || (e && e.pointerId !== drag.pid)) return;
     const d = drag; drag = null;
+    if (d.kind === "mark") { d.rb.remove(); if (d.cur) applyMark(d.px, d.py, d.cur[0], d.cur[1]); return; }
+    if (d.kind === "pen") { api.changed(); build(); return; }
     if (d.kind === "draw") {
       const o = find(d.id);
       if (o && Math.abs(o.x1 - o.x0) < 3 && Math.abs(o.y1 - o.y0) < 3) { P.ov = P.ov.filter(x => x !== o); selId = null; }
