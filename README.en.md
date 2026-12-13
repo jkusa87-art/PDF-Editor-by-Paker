@@ -21,6 +21,7 @@ Part of the <a href="https://github.com/jkusa87-art/Paker">Paker</a> family of a
 | 💻 | **Windows** 10 / 11 | [PDFEditor-Windows.exe](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Windows.exe) |
 | 📱 | **Android** 8+ | [PDFEditor-Android.apk](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Android.apk) |
 | 🐧 | **Linux** (AppImage) | [PDFEditor-Linux.AppImage](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Linux.AppImage) |
+| 🍎 | **macOS** 11+ (Apple Silicon and Intel) | [PDFEditor-macOS-AppleSilicon.dmg](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-macOS-AppleSilicon.dmg) · [PDFEditor-macOS-Intel.dmg](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-macOS-Intel.dmg) |
 
 Windows also in the [Microsoft Store](https://apps.microsoft.com/detail/9P5SSN0FFCNV) (updates handled by the Store).
 

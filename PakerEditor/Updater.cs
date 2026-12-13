@@ -198,7 +198,7 @@ internal static class Updater
 
                 case "deb":
                     // otwiera paczkę w instalatorze pakietów systemu (np. Centrum oprogramowania)
-                    Platform.Start("xdg-open", file);
+                    Platform.Start(OperatingSystem.IsMacOS() ? "open" : "xdg-open", file);
                     send(new JsonObject { ["event"] = "updateHandedOff" });
                     return false;
             }

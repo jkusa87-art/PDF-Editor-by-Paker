@@ -79,6 +79,7 @@ jobs:
             echo "| 💻 **Windows** 10/11 | [PDFEditor-Windows.exe]($B/PDFEditor-Windows.exe) |"
             echo "| 📱 **Android** 8+ | [PDFEditor-Android.apk]($B/PDFEditor-Android.apk) |"
             echo "| 🐧 **Linux** (AppImage) | [PDFEditor-Linux.AppImage]($B/PDFEditor-Linux.AppImage) |"
+            echo "| 🍎 **macOS** 11+ | [Apple Silicon (M1–M4)]($B/PDFEditor-macOS-AppleSilicon.dmg) · [Intel]($B/PDFEditor-macOS-Intel.dmg) |"
             echo
             echo "Pozostałe pliki (wersja przenośna, .deb, tar.gz, pakiet MSIX dla Microsoft Store) są niżej w sekcji Assets."
             echo
@@ -182,3 +183,30 @@ jobs:
             dist-linux/PDFEditor-*-x86_64.AppImage
             dist-linux/PDFEditor-*-linux-x64.tar.gz
             dist-linux/pdf-editor-by-paker_*_amd64.deb
+
+  macos:
+    needs: windows
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        arch: [arm64, x64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Program i obraz .dmg
+        run: |
+          bash scripts/fetch-libs.sh
+          bash packaging/macos/build-macos.sh "${GITHUB_REF_NAME#v}" ${{ matrix.arch }}
+          cd dist-macos
+          if [ "${{ matrix.arch }}" = arm64 ]; then cp PDFEditor-*-AppleSilicon.dmg PDFEditor-macOS-AppleSilicon.dmg; else cp PDFEditor-*-Intel.dmg PDFEditor-macOS-Intel.dmg; fi
+
+      - name: Dodanie obrazów .dmg do wydania
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-macos/PDFEditor-macOS-*.dmg
