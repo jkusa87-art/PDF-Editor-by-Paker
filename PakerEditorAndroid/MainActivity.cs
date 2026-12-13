@@ -34,7 +34,7 @@ namespace PakerEditor.Droid;
 public class MainActivity : Activity
 {
     private const string Origin = "https://appassets.androidplatform.net";
-    private const int ReqOpen = 1, ReqSave = 2, ReqAdd = 3, ReqFolder = 4;
+    private const int ReqOpen = 1, ReqSave = 2, ReqAdd = 3, ReqFolder = 4, ReqImage = 5;
 
     private WebView _web = null!;
     private bool _ready, _dirty;
@@ -62,7 +62,7 @@ public class MainActivity : Activity
         s.MediaPlaybackRequiresUserGesture = true;
         s.TextZoom = 100;
         _web.SetWebViewClient(new Client(this));
-        _web.SetWebChromeClient(new WebChromeClient());
+        _web.SetWebChromeClient(new Chrome(this));
         _web.AddJavascriptInterface(new Bridge(this), "PakerHost");
         // Android 15+ rysuje pod paskami systemowymi – ramka dostaje marginesy, WebView zostaje w środku.
         var frame = new Android.Widget.FrameLayout(this);
@@ -205,9 +205,38 @@ public class MainActivity : Activity
         StartActivityForResult(i, add ? ReqAdd : ReqOpen);
     }
 
+    private IValueCallback? _fileCb;
+
+    /// <summary>Okno wyboru pliku dla pól &lt;input type="file"&gt; (np. „Wstaw obraz”).</summary>
+    private sealed class Chrome : WebChromeClient
+    {
+        private readonly MainActivity _a;
+        public Chrome(MainActivity a) { _a = a; }
+        public override bool OnShowFileChooser(Android.Webkit.WebView? view, IValueCallback? callback, FileChooserParams? p)
+        {
+            _a._fileCb?.OnReceiveValue(null);
+            _a._fileCb = callback;
+            try
+            {
+                var i = new Intent(Intent.ActionGetContent);
+                i.AddCategory(Intent.CategoryOpenable);
+                i.SetType("image/*");
+                _a.StartActivityForResult(i, ReqImage);
+                return true;
+            }
+            catch { _a._fileCb = null; callback?.OnReceiveValue(null); return false; }
+        }
+    }
+
     protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
+        if (requestCode == ReqImage)
+        {
+            var cb = _fileCb; _fileCb = null;
+            cb?.OnReceiveValue(WebChromeClient.FileChooserParams.ParseResult((int)resultCode, data));
+            return;
+        }
         var uri = data?.Data;
         if (requestCode == ReqOpen && resultCode == Result.Ok && uri != null)
         {
