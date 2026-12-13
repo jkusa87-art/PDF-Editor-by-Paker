@@ -1,7 +1,7 @@
 // PDF Editor by Paker – edycja zawartości stron: własny tekst, prostokąty, wstawione obrazy oraz
 // przesuwanie / zmiana rozmiaru / usuwanie obrazów, które już są w pliku. Bez interfejsu – można testować w Node.
 import {
-  PDFName, PDFDict, PDFArray, PDFRawStream, rgb, degrees, decodePDFRawStream,
+  PDFName, PDFDict, PDFArray, PDFRawStream, rgb, degrees, decodePDFRawStream, LineCapStyle,
 } from "./lib/pdf-lib.esm.min.js";
 import { imageKind } from "./pdfops.js";
 
@@ -203,6 +203,23 @@ export async function applyEdits(doc, list, io) {
     const page = pages[i];
     const ie = ov.filter(o => o.t === "imgedit").map(o => (o.del ? { k: o.k, del: true } : { k: o.k, bbox: o.bbox }));
     if (ie.length) applyImageEdits(doc, page.node, ie);
+    // wypełnione pola formularza: usuń widżet spod nowego tekstu (zostaje tylko tekst na stronie)
+    const fr = ov.filter(o => o.t === "text" && o.fieldRect).map(o => o.fieldRect);
+    if (fr.length) {
+      const an = page.node.lookup(PDFName.of("Annots"), PDFArray);
+      if (an) {
+        for (let k = an.size() - 1; k >= 0; k--) {
+          const ad = an.lookup(k);
+          if (!(ad instanceof PDFDict)) continue;
+          if (ad.get(PDFName.of("Subtype"))?.toString() !== "/Widget") continue;
+          const r = ad.lookup(PDFName.of("Rect"), PDFArray);
+          if (!r) continue;
+          const v = [0, 1, 2, 3].map(n => r.lookup(n).asNumber());
+          const b = [Math.min(v[0], v[2]), Math.min(v[1], v[3]), Math.max(v[0], v[2]), Math.max(v[1], v[3])];
+          if (fr.some(f => f.every((x, n) => Math.abs(x - b[n]) < 0.6))) an.remove(k);
+        }
+      }
+    }
     for (const o of ov) {
       if (o.t === "text") {
         if (o.cover) {
@@ -220,6 +237,12 @@ export async function applyEdits(doc, list, io) {
           x: Math.min(o.x0, o.x1), y: Math.min(o.y0, o.y1), width: Math.abs(o.x1 - o.x0), height: Math.abs(o.y1 - o.y0),
           color: hexRgb(o.color), opacity: o.alpha ?? 1,
         });
+      } else if (o.t === "ink") {
+        const c = hexRgb(o.color);
+        const pts = o.pts.length === 1 ? [o.pts[0], [o.pts[0][0] + 0.01, o.pts[0][1]]] : o.pts;
+        for (let k = 1; k < pts.length; k++) {
+          page.drawLine({ start: { x: pts[k - 1][0], y: pts[k - 1][1] }, end: { x: pts[k][0], y: pts[k][1] }, thickness: o.w, color: c, lineCap: LineCapStyle.Round });
+        }
       } else if (o.t === "img") {
         if (!images.has(o.data)) {
           const bytes = io.imageBytes(o.data);

@@ -81,6 +81,7 @@ Program raz na dobę sprawdza, czy jest nowa wersja, i proponuje aktualizację j
 
 ## Jak to jest zbudowane
 
+- Edycja: tekst (też poprawianie istniejącego), obrazy (przesuwanie, zmiana rozmiaru, usuwanie), zakreślanie/podkreślanie/przekreślanie, pisak, podpis, wypełnianie formularzy, prostokąty i zaczernianie.
 - `web/` – wspólny interfejs (HTML/JS): [pdf.js](https://github.com/mozilla/pdf.js) (Mozilla, Apache 2.0) pokazuje strony, a [pdf-lib](https://github.com/cantoo-scribe/pdf-lib) (MIT) zmienia dokument; `scripts/fetch-libs.sh` pobiera obie biblioteki
 - `PakerEditor/` – program na Windows, Linuxa i macOS (.NET 8 + [Photino](https://github.com/tryphotino/photino.NET): WebView2 / WebKitGTK / WKWebView)
 - `PakerEditorAndroid/` – aplikacja na Androida (.NET 8 for Android + WebView)
