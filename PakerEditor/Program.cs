@@ -135,7 +135,7 @@ internal sealed class EditorWindow
         Send(new JsonObject
         {
             ["event"] = "info",
-            ["platform"] = OperatingSystem.IsWindows() ? "windows" : "linux",
+            ["platform"] = OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "macos" : "linux",
             ["version"] = Version,
             ["reader"] = Platform.ReaderPath() != null,
             ["recent"] = RecentJson(),

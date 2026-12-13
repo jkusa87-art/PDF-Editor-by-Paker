@@ -21,6 +21,7 @@ Z rodziny programów <a href="https://github.com/jkusa87-art/Paker">Paker</a>.<b
 | 💻 | **Windows** 10 / 11 | [PDFEditor-Windows.exe](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Windows.exe) |
 | 📱 | **Android** 8 i nowszy | [PDFEditor-Android.apk](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Android.apk) |
 | 🐧 | **Linux** (AppImage) | [PDFEditor-Linux.AppImage](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Linux.AppImage) |
+| 🍎 | **macOS** 11+ (Apple Silicon i Intel) | [PDFEditor-macOS-AppleSilicon.dmg](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-macOS-AppleSilicon.dmg) · [PDFEditor-macOS-Intel.dmg](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-macOS-Intel.dmg) |
 
 Wersja przenośna, paczka `.deb` i `tar.gz` – na stronie [wydań](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest).
 
@@ -81,12 +82,14 @@ Program raz na dobę sprawdza, czy jest nowa wersja, i proponuje aktualizację j
 ## Jak to jest zbudowane
 
 - `web/` – wspólny interfejs (HTML/JS): [pdf.js](https://github.com/mozilla/pdf.js) (Mozilla, Apache 2.0) pokazuje strony, a [pdf-lib](https://github.com/cantoo-scribe/pdf-lib) (MIT) zmienia dokument; `scripts/fetch-libs.sh` pobiera obie biblioteki
-- `PakerEditor/` – program na Windows i Linuxa (.NET 8 + [Photino](https://github.com/tryphotino/photino.NET): WebView2 / WebKitGTK)
+- `PakerEditor/` – program na Windows, Linuxa i macOS (.NET 8 + [Photino](https://github.com/tryphotino/photino.NET): WebView2 / WebKitGTK / WKWebView)
 - `PakerEditorAndroid/` – aplikacja na Androida (.NET 8 for Android + WebView)
 - `installer/` – instalator Windows (NSIS), `packaging/linux/` – AppImage, .deb, tar.gz
 
 Na Linuxie program korzysta z systemowej biblioteki WebKitGTK 4.1
 (`sudo apt install libwebkit2gtk-4.1-0` – paczka `.deb` instaluje ją sama).
+
+Na macOS program nie jest jeszcze podpisany kontem Apple Developer: przy pierwszym uruchomieniu kliknij go prawym przyciskiem → **Otwórz** (albo zezwól w Ustawienia systemowe → Prywatność i ochrona).
 
 ## Licencja
 

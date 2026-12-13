@@ -23,7 +23,7 @@ internal static class Platform
             !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
             !url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)) return;
         if (OperatingSystem.IsWindows()) Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-        else Start("xdg-open", url);
+        else Start(OperatingSystem.IsMacOS() ? "open" : "xdg-open", url);
     }
 
     /// <summary>Ścieżka do PakerReader.exe, jeśli zainstalowano „PDF Reader by Paker”.</summary>
@@ -50,7 +50,7 @@ internal static class Platform
         try
         {
             if (OperatingSystem.IsWindows()) Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = false });
-            else Start("xdg-open", dir);
+            else Start(OperatingSystem.IsMacOS() ? "open" : "xdg-open", dir);
         }
         catch { }
     }

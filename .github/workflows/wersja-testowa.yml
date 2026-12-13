@@ -170,3 +170,35 @@ jobs:
             dist-linux/*.AppImage
             dist-linux/*.tar.gz
           retention-days: 14
+
+  macos:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        arch: [arm64, x64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Numer wersji
+        run: |
+          V="${{ inputs.version }}"
+          if [ -z "$V" ]; then V="${GITHUB_REF_NAME#test-}"; fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Biblioteki PDF (pdf.js, pdf-lib)
+        run: bash scripts/fetch-libs.sh
+
+      - name: Program i obraz .dmg
+        run: bash packaging/macos/build-macos.sh "$VERSION" ${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PDFEditor-macOS-${{ matrix.arch }}-test-${{ env.VERSION }}
+          path: dist-macos/*.dmg
+          retention-days: 14
