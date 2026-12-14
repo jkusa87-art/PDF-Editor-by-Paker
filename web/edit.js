@@ -882,7 +882,8 @@ export function initEdit(api) {
         const bb = boxPx(...tx.bbox);
         const col = sample(bb);
         o = { id: newId(), t: "text", x: tx.x, y: tx.y, size: Math.round(tx.size * 10) / 10, font: tx.fam, b: tx.bold, i: tx.ital, color: col.fg, text: tx.str, orig: tx.str, pieces: tx.pieces, rot: tx.rot, _fresh: true,
-          w: tx.n > 1 ? tx.w : undefined, lh: tx.n > 1 ? Math.round(tx.lh * 1000) / 1000 : undefined,
+          w: tx.n > 1 ? (tx.pieces?.length > 1 && !C.vp.rotation ? Math.max(tx.w, C.vp.width - tx.x - 36) : tx.w) : undefined, // wiersze rozdzielone twardym podziałem: pisanie do marginesu strony, nie tylko do końca najdłuższego wiersza
+          lh: tx.n > 1 ? Math.round(tx.lh * 1000) / 1000 : undefined,
           cover: { x0: tx.bbox[0], y0: tx.bbox[1], x1: tx.bbox[2], y1: tx.bbox[3], color: col.bg } };
         await ensureFace(o.font, o.b, o.i);
         toast(t("editHintCover"), 7000);
