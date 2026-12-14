@@ -931,7 +931,7 @@ async function getSource(id) {
 /** Składa PDF z podanych stron (domyślnie – cały dokument). */
 async function buildDoc(list = pages) {
   const d = await ops.assemble(list.map(p => ({ src: p.src, idx: p.idx, rot: p.rot })), getSource, doc.mainSrc);
-  if (list.some(p => p.ov?.length)) await eops.applyEdits(d, list.map(p => ({ ov: p.ov })), await edit.editIO());
+  if (list.some(p => p.ov?.length)) await eops.applyEdits(d, list.map(p => ({ ov: p.ov?.map(edit.splitOv) })), await edit.editIO());
   return d;
 }
 async function finalBytes(list = pages, opts = {}) {

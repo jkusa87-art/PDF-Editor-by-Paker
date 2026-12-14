@@ -53,6 +53,33 @@ const imgStore = new Map(); // id → { bytes, url, el }
 let idSeq = 0;
 const newId = () => "o" + Date.now().toString(36) + (++idSeq);
 export const imageBytes = id => imgStore.get(id)?.bytes;
+let mctx = null;
+/** Przy zapisie przepisujemy tylko zmienione kawałki akapitu; wiersze, których nie ruszono, zostają w pliku nietknięte (z oryginalnym kerningiem i odstępami).
+ *  Zwraca kopię nakładki – podczas pracy nakładka obejmuje cały blok, więc ponowna edycja działa jak zawsze. */
+export function splitOv(src) {
+  if (src.t !== "text" || !src.pieces || !src.cover || src.text === src.orig) return src;
+  const o = { ...src }; delete o.pieces; delete o.orig;
+  const old = src.pieces, nw = String(src.text).split("\n");
+  let p = 0;
+  while (p < old.length && p < nw.length && nw[p] === old[p].str) p++;
+  let s = 0;
+  while (s < old.length - p && s < nw.length - p && nw[nw.length - 1 - s] === old[old.length - 1 - s].str) s++;
+  let midOld = old.slice(p, old.length - s), midNew = nw.slice(p, nw.length - s);
+  if (!midOld.length) return o;
+  if (s) { // kawałki pod zmianą zostają tylko wtedy, gdy zmiana nie przesunęła ich w pionie
+    mctx ||= document.createElement("canvas").getContext("2d");
+    mctx.font = `${o.i ? "italic " : ""}${o.b ? "700 " : "400 "}${o.size}px ${famCss(o.font)}${isSrc(o.font) ? ", " + FAMILY[srcFb(o.font)] : ""}, sans-serif`;
+    const m = tx => mctx.measureText(tx).width;
+    const newLines = midNew.reduce((a, t) => a + wrapLines(t, o.w || 0, m).length, 0);
+    if (newLines !== midOld.reduce((a, q) => a + q.n, 0)) { s = 0; midOld = old.slice(p); midNew = nw.slice(p); }
+  }
+  if (p === 0 && s === 0) return o;
+  const bb = midOld.reduce((a, q) => [Math.min(a[0], q.bbox[0]), Math.min(a[1], q.bbox[1]), Math.max(a[2], q.bbox[2]), Math.max(a[3], q.bbox[3])], [1e9, 1e9, -1e9, -1e9]);
+  o.text = midNew.join("\n");
+  o.y = midOld[0].y;
+  o.cover = { x0: bb[0], y0: bb[1], x1: bb[2], y1: bb[3], color: src.cover.color };
+  return o;
+}
 export const editIO = async () => ({ fontkit: await getFontkit(), loadFont: loadFontBytes, imageBytes, srcFallback: srcFb });
 
 // ───────── malowanie zmian na płótnie (eksport do JPG/PNG, podgląd, miniatury) ─────────
@@ -803,28 +830,6 @@ export function initEdit(api) {
     d.onblur = () => finishEdit();
     d.onkeydown = ev => { if (ev.key === "Escape") { ev.preventDefault(); d.blur(); } ev.stopPropagation(); };
   }
-  /** Przy zapisie przepisujemy tylko zmienione kawałki akapitu; wiersze, których nie ruszono, zostają w pliku nietknięte (z oryginalnym kerningiem i odstępami). */
-  function splitEdit(o) {
-    const old = o.pieces, nw = o.text.split("\n");
-    delete o.pieces; delete o.orig;
-    let p = 0;
-    while (p < old.length && p < nw.length && nw[p] === old[p].str) p++;
-    let s = 0;
-    while (s < old.length - p && s < nw.length - p && nw[nw.length - 1 - s] === old[old.length - 1 - s].str) s++;
-    let midOld = old.slice(p, old.length - s), midNew = nw.slice(p, nw.length - s);
-    if (!midOld.length) return;
-    if (s) { // kawałki pod zmianą zostają tylko wtedy, gdy zmiana nie przesunęła ich w pionie
-      const m = (mctx.font = `${o.i ? "italic " : ""}${o.b ? "700 " : "400 "}${o.size}px ${famCss(o.font)}${isSrc(o.font) ? ", " + FAMILY[srcFb(o.font)] : ""}, sans-serif`, tx => mctx.measureText(tx).width);
-      const newLines = midNew.reduce((a, t) => a + wrapLines(t, o.w || 0, m).length, 0);
-      if (newLines !== midOld.reduce((a, q) => a + q.n, 0)) { s = 0; midOld = old.slice(p); midNew = nw.slice(p); }
-    }
-    if (p === 0 && s === 0) return;
-    const bb = midOld.reduce((a, q) => [Math.min(a[0], q.bbox[0]), Math.min(a[1], q.bbox[1]), Math.max(a[2], q.bbox[2]), Math.max(a[3], q.bbox[3])], [1e9, 1e9, -1e9, -1e9]);
-    o.text = midNew.join("\n");
-    o.y = midOld[0].y;
-    o.cover = { x0: bb[0], y0: bb[1], x1: bb[2], y1: bb[3], color: o.cover.color };
-  }
-  const mctx = document.createElement("canvas").getContext("2d");
   function finishEdit() {
     if (!editing) return;
     const { o } = editing;
@@ -833,7 +838,6 @@ export function initEdit(api) {
     if (d) { d.onblur = null; d.classList.remove("editing"); d.contentEditable = "false"; }
     const text = (d ? d.innerText : o.text).replace(/\n$/, "");
     o.text = text;
-    if (o.pieces && o.cover && text !== o.orig) splitEdit(o);
     if (!text && !o.cover) { P.ov = P.ov.filter(x => x !== o); if (selId === o.id) selId = null; }
     api.changed();
     build();
