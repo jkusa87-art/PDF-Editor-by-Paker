@@ -7,8 +7,8 @@ pdf.js (pdfjs-dist) – Mozilla Foundation – Apache License 2.0
 @cantoo/fontkit – MIT License (bundled as web/lib/fontkit.esm.js; licence: web/lib/LICENSE-fontkit.txt)
   https://github.com/cantoo-scribe/fontkit
 
-DejaVu Fonts 2.37 – Bitstream Vera / DejaVu free licence (fonts used for added text; licence: web/lib/fonts/LICENSE-DejaVu.txt)
-  https://dejavu-fonts.github.io/
+Arimo, Tinos, Cousine – Apache License 2.0 (fonts used for added text; licences: web/lib/fonts/LICENSE-*.txt)
+  https://fonts.google.com/ (Chrome OS core fonts, metric-compatible with Arial, Times New Roman, Courier New)
 
 @cantoo/pdf-lib – Cantoo Scribe (fork of pdf-lib by Andrew Dillon) – MIT License
   https://github.com/cantoo-scribe/pdf-lib
