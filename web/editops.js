@@ -52,6 +52,21 @@ export const fontFile = key => FONT_FILES[key] || key;
  * Czcionki osadzone w pliku dla danej strony: [{ base, bytes, subset, fixed }].
  * Tylko czcionki, które da się otworzyć jako TrueType/OpenType (FontFile2 albo FontFile3 typu OpenType).
  */
+/** Odczytuje /ToUnicode: kod znaku w PDF-ie → punkt kodowy Unicode (tylko mapowania jeden do jednego). */
+function parseToUnicode(text) {
+  const m = new Map(), hex = x => parseInt(x, 16);
+  const cps = h => { const o = []; for (let i = 0; i + 4 <= h.length; i += 4) o.push(hex(h.slice(i, i + 4))); return o; };
+  for (const blk of text.matchAll(/beginbfchar([\s\S]*?)endbfchar/g))
+    for (const r of blk[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/g)) { const c = cps(r[2]); if (c.length === 1) m.set(hex(r[1]), c[0]); }
+  for (const blk of text.matchAll(/beginbfrange([\s\S]*?)endbfrange/g))
+    for (const r of blk[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(<[0-9a-fA-F]+>|\[[^\]]*\])/g)) {
+      const a = hex(r[1]), b = hex(r[2]);
+      if (r[3][0] === "<") { const c = cps(r[3].slice(1, -1)); if (c.length === 1) for (let k = a; k <= b && k - a < 65536; k++) m.set(k, c[0] + k - a); }
+      else [...r[3].matchAll(/<([0-9a-fA-F]+)>/g)].forEach((x, k) => { const c = cps(x[1]); if (c.length === 1) m.set(a + k, c[0]); });
+    }
+  return m;
+}
+
 export function pageFonts(doc, leaf) {
   const ctx = doc.context, out = [];
   const name = x => { const v = x && ctx.lookup(x); return v instanceof PDFName ? String(v).replace(/^\//, "") : ""; };
@@ -78,7 +93,12 @@ export function pageFonts(doc, leaf) {
       if (!(st instanceof PDFRawStream)) continue;
       const base = name(desc.get(N("FontName"))) || name(font.get(N("BaseFont")));
       const flags = ctx.lookupMaybe(desc.get(N("Flags")), PDFNumber)?.asNumber() || 0;
-      out.push({ base, bytes: decodePDFRawStream(st).decode(), subset: /^[A-Z]{6}\+/.test(base), fixed: !!(flags & 1) });
+      let toUni = null;
+      try {
+        const tu = font.get(N("ToUnicode")) ? ctx.lookup(font.get(N("ToUnicode"))) : null;
+        if (tu instanceof PDFRawStream) toUni = parseToUnicode(new TextDecoder("latin1").decode(decodePDFRawStream(tu).decode()));
+      } catch { /* bez ToUnicode */ }
+      out.push({ base, bytes: decodePDFRawStream(st).decode(), subset: /^[A-Z]{6}\+/.test(base), fixed: !!(flags & 1), simple: holder === font, toUni });
     } catch { /* pomiń tę czcionkę */ }
   }
   return out;
