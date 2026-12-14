@@ -2,7 +2,7 @@
 // dopisywanie i zmiana tekstu, prostokąty, wstawianie obrazów oraz przesuwanie / zmiana rozmiaru / usuwanie obrazów z pliku.
 // Zmiany trzymane są w p.ov (lista obiektów strony, w układzie współrzędnych PDF) i nanoszone na plik przy zapisie (editops.js).
 import { prepareSrcFont } from "./fontfix.js";
-import { lineH, baseTop, wrapLines, FONT_FILES, FM, fontKey, fontFile, isSrc, pageFonts, scanImages, arrowSegs, frameOf } from "./editops.js";
+import { lineH, baseTop, wrapLines, FONT_FILES, FM, fontKey, fontFile, isSrc, pageFonts, scanImages, scanRules, arrowSegs, frameOf } from "./editops.js";
 import { imageKind, loadLib } from "./pdfops.js";
 
 const $ = id => document.getElementById(id);
@@ -233,9 +233,22 @@ export function initEdit(api) {
     } catch (e) { console.warn(e); }
     return c.srcMap;
   }
+  /** Linie narysowane na stronie (ramki tabel) – komórki tabeli to osobne teksty. */
+  async function loadRules(c) {
+    if (c.rules) return c.rules;
+    c.rules = { h: [], v: [] };
+    try {
+      const p = c.p, s = api.sources.get(p.src);
+      if (!srcLibs.has(p.src)) srcLibs.set(p.src, loadLib(s.bytes, s.password));
+      const lib = await srcLibs.get(p.src);
+      c.rules = scanRules(lib, lib.getPages()[p.idx].node);
+    } catch (e) { console.error(e); }
+    return c.rules;
+  }
   async function loadItems(c) {
     if (c.items) return c.items;
     const tc = await c.page.getTextContent();
+    await loadRules(c);
     const srcMap = await loadSrcFonts(c);
     c.items = [];
     for (const it of tc.items) {
@@ -262,18 +275,23 @@ export function initEdit(api) {
       } catch { /* domyślna czcionka */ }
       c.items.push({ str: it.str, wd: it.width, x: e, y: f, size, rot: (th * 180) / Math.PI, bbox: [Math.min(...xs) - 0.5, Math.min(...ys) - 0.5, Math.max(...xs) + 0.5, Math.max(...ys) + 0.5], fam, bold, ital });
     }
-    c.blocks = buildBlocks(c.items);
+    c.blocks = buildBlocks(c.items, c.rules);
     return c.items;
   }
   /** Łączy fragmenty tekstu w wiersze, a wiersze w akapity (bloki), żeby poprawiać cały akapit naraz. */
-  function buildBlocks(items) {
+  function buildBlocks(items, rules = { h: [], v: [] }) {
     const flat = items.filter(i => Math.abs(i.rot) < 1).sort((a, b) => (b.y - a.y) || (a.x - b.x));
     const lines = [];
     for (const it of flat) {
       let ln = null;
       for (let k = lines.length - 1; k >= 0 && k >= lines.length - 40; k--) {
         const L = lines[k];
-        if (Math.abs(L.y - it.y) < 0.3 * it.size && Math.abs(L.size - it.size) <= 0.15 * it.size && it.x - L.x1 > -0.6 * it.size && it.x - L.x1 < 1.2 * it.size) { ln = L; break; }
+        if (Math.abs(L.y - it.y) < 0.3 * it.size && Math.abs(L.size - it.size) <= 0.15 * it.size && it.x - L.x1 > -0.6 * it.size && it.x - L.x1 < 1.2 * it.size) {
+          // inna komórka tabeli (pionowa linia między nimi) albo inny krój przy większym odstępie (np. numer i nazwa w osobnych kolumnach) – osobny tekst
+          if (rules.v.some(r => r.x > L.x1 - 0.5 && r.x < it.x + 0.5 && it.y >= r.y0 - 1 && it.y <= r.y1 + 1)) continue;
+          if ((L.fam !== it.fam || L.bold !== it.bold || L.ital !== it.ital) && it.x - L.x1 > 0.5 * it.size) continue;
+          ln = L; break;
+        }
       }
       if (ln) {
         const gap = it.x - ln.x1, sp = gap > 0.15 * it.size && !/ $/.test(ln.str) && !/^ /.test(it.str);
@@ -289,6 +307,7 @@ export function initEdit(api) {
         const b = blocks[k], P1 = b.lines[b.lines.length - 1], dy = P1.y - L.y;
         if (dy < 0.8 * L.size || dy > 1.8 * L.size || Math.abs(P1.size - L.size) > 0.08 * P1.size) continue;
         if (b.fam !== L.fam || b.bold !== L.bold) continue;
+        if (rules.h.some(r => r.y < P1.y - 0.1 * L.size && r.y > L.y + 0.3 * L.size && r.x0 <= L.x1 && r.x1 >= L.x)) continue; // linia tabeli między wierszami – to inne komórki
         const okLeft = Math.abs(L.x - b.left) <= 0.4 * L.size || (b.lines.length === 1 && Math.abs(L.x - b.left) <= 3 * L.size);
         if (!okLeft || !(L.x < b.right && L.x1 > b.left) || P1.x1 < b.right - Math.max(6 * L.size, 0.15 * (b.right - b.left))) continue;
         if (dy < bd) { bd = dy; best = b; }
