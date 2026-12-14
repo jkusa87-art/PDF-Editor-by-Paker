@@ -300,8 +300,6 @@ export function initEdit(api) {
       const bb = b.lines.reduce((a, l) => [Math.min(a[0], l.bbox[0]), Math.min(a[1], l.bbox[1]), Math.max(a[2], l.bbox[2]), Math.max(a[3], l.bbox[3])], [1e9, 1e9, -1e9, -1e9]);
       let lh;
       if (n > 1) { const ds = b.lines.slice(1).map((l, i) => (b.lines[i].y - l.y) / f.size).sort((x, y) => x - y); lh = ds[Math.floor(ds.length / 2)]; }
-      // koniec wiersza, po którym następne słowo by się jeszcze zmieściło, to twardy podział – zostaje, zamiast zlewać wiersze w jeden akapit
-      const W = (b.right - b.left) * 1.03;
       const pieces = []; // kawałki oddzielone twardym podziałem – do przepisywania tylko zmienionych wierszy
       let str = "";
       b.lines.forEach((l, i) => {
@@ -311,8 +309,7 @@ export function initEdit(api) {
         cur.str += (cur.n ? " " : "") + t; cur.n++;
         cur.bbox = [Math.min(cur.bbox[0], l.bbox[0]), Math.min(cur.bbox[1], l.bbox[1]), Math.max(cur.bbox[2], l.bbox[2]), Math.max(cur.bbox[3], l.bbox[3])];
         if (!nx) { str += t; return; }
-        const cw = (l.x1 - l.x) / Math.max(1, l.str.length), nw = (nx.str.trim().split(/\s+/)[0] || "").length;
-        const hard = (l.x1 - b.left) + (nw + 1) * cw <= W;
+        const hard = true; // każdy oryginalny wiersz zostaje osobnym wierszem – pisanie nie przeskakuje do następnego, układ strony się nie zmienia
         if (hard) cur.done = true;
         str += t + (hard ? "\n" : " ");
       });
