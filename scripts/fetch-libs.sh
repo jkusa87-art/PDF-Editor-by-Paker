@@ -13,8 +13,8 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 cd "$TMP"
-npm pack --silent "pdfjs-dist@$PDFJS" "@cantoo/pdf-lib@$PDFLIB" "@expo-google-fonts/arimo" "@expo-google-fonts/tinos" "@expo-google-fonts/cousine" "@expo-google-fonts/carlito" "@expo-google-fonts/caladea" >/dev/null
-mkdir pdfjs pdflib arimo tinos cousine carlito caladea
+npm pack --silent "pdfjs-dist@$PDFJS" "@cantoo/pdf-lib@$PDFLIB" "@expo-google-fonts/arimo" "@expo-google-fonts/tinos" "@expo-google-fonts/cousine" "@expo-google-fonts/carlito" "@expo-google-fonts/caladea" "tesseract.js@7.0.0" "tesseract.js-core@7.0.0" "@tesseract.js-data/pol" "@tesseract.js-data/eng" >/dev/null
+mkdir pdfjs pdflib arimo tinos cousine carlito caladea tess tcore dpol deng
 tar -xzf pdfjs-dist-*.tgz -C pdfjs
 tar -xzf cantoo-pdf-lib-*.tgz -C pdflib
 tar -xzf expo-google-fonts-arimo-*.tgz -C arimo
@@ -22,6 +22,10 @@ tar -xzf expo-google-fonts-tinos-*.tgz -C tinos
 tar -xzf expo-google-fonts-cousine-*.tgz -C cousine
 tar -xzf expo-google-fonts-carlito-*.tgz -C carlito
 tar -xzf expo-google-fonts-caladea-*.tgz -C caladea
+tar -xzf tesseract.js-7*.tgz -C tess
+tar -xzf tesseract.js-core-*.tgz -C tcore
+tar -xzf tesseract.js-data-pol-*.tgz -C dpol
+tar -xzf tesseract.js-data-eng-*.tgz -C deng
 
 rm -rf "$DEST"
 mkdir -p "$DEST/pdfjs"
@@ -46,4 +50,11 @@ for fam in Arimo Tinos Cousine Carlito Caladea; do
   for st in 400Regular 700Bold 400Regular_Italic 700Bold_Italic; do cp "$d/$st/${fam}_$st.ttf" "$DEST/fonts/"; done
   cp "$d/LICENSE_FONT" "$DEST/fonts/LICENSE-$fam.txt"
 done
+# OCR (Tesseract, Apache 2.0): silnik, rdzeń WASM i dane języków polskiego i angielskiego
+mkdir -p "$DEST/ocr/core" "$DEST/ocr/lang"
+cp "$TMP/tess/package/dist/tesseract.min.js" "$TMP/tess/package/dist/worker.min.js" "$DEST/ocr/"
+cp "$TMP"/tcore/package/tesseract-core-*lstm.wasm.js "$DEST/ocr/core/"
+cp "$TMP/tcore/package/LICENSE" "$DEST/ocr/LICENSE-tesseract-core.txt"
+cp "$TMP/tess/package/LICENSE.md" "$DEST/ocr/LICENSE-tesseract.txt"
+cp "$TMP/dpol/package/4.0.0_best_int/pol.traineddata.gz" "$TMP/deng/package/4.0.0_best_int/eng.traineddata.gz" "$DEST/ocr/lang/"
 echo "pdf.js $PDFJS + pdf-lib $PDFLIB -> $DEST"
