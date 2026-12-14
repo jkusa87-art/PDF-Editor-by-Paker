@@ -275,14 +275,21 @@ export function initEdit(api) {
       if (n > 1) { const ds = b.lines.slice(1).map((l, i) => (b.lines[i].y - l.y) / f.size).sort((x, y) => x - y); lh = ds[Math.floor(ds.length / 2)]; }
       // koniec wiersza, po którym następne słowo by się jeszcze zmieściło, to twardy podział – zostaje, zamiast zlewać wiersze w jeden akapit
       const W = (b.right - b.left) * 1.03;
-      const str = b.lines.map((l, i) => {
+      const pieces = []; // kawałki oddzielone twardym podziałem – do przepisywania tylko zmienionych wierszy
+      let str = "";
+      b.lines.forEach((l, i) => {
         const t = l.str.replace(/\s+$/, "");
         const nx = b.lines[i + 1];
-        if (!nx) return t;
+        const cur = pieces[pieces.length - 1] && !pieces[pieces.length - 1].done ? pieces[pieces.length - 1] : (pieces.push({ str: "", n: 0, y: l.y, bbox: [1e9, 1e9, -1e9, -1e9] }), pieces[pieces.length - 1]);
+        cur.str += (cur.n ? " " : "") + t; cur.n++;
+        cur.bbox = [Math.min(cur.bbox[0], l.bbox[0]), Math.min(cur.bbox[1], l.bbox[1]), Math.max(cur.bbox[2], l.bbox[2]), Math.max(cur.bbox[3], l.bbox[3])];
+        if (!nx) { str += t; return; }
         const cw = (l.x1 - l.x) / Math.max(1, l.str.length), nw = (nx.str.trim().split(/\s+/)[0] || "").length;
-        return t + ((l.x1 - b.left) + (nw + 1) * cw <= W ? "\n" : " ");
-      }).join("");
-      return { str, x: b.left, y: f.y, size: f.size, rot: 0, bbox: bb, fam: b.fam, bold: b.bold, ital: b.ital, w: (b.right - b.left) * 1.03, lh, n };
+        const hard = (l.x1 - b.left) + (nw + 1) * cw <= W;
+        if (hard) cur.done = true;
+        str += t + (hard ? "\n" : " ");
+      });
+      return { str, pieces: n > 1 ? pieces : undefined, x: b.left, y: f.y, size: f.size, rot: 0, bbox: bb, fam: b.fam, bold: b.bold, ital: b.ital, w: (b.right - b.left) * 1.03, lh, n };
     });
     for (const it of items) if (Math.abs(it.rot) >= 1) out.push({ str: it.str, x: it.x, y: it.y, size: it.size, rot: it.rot, bbox: it.bbox, fam: it.fam, bold: it.bold, ital: it.ital, n: 1 });
     return out;
@@ -796,6 +803,28 @@ export function initEdit(api) {
     d.onblur = () => finishEdit();
     d.onkeydown = ev => { if (ev.key === "Escape") { ev.preventDefault(); d.blur(); } ev.stopPropagation(); };
   }
+  /** Przy zapisie przepisujemy tylko zmienione kawałki akapitu; wiersze, których nie ruszono, zostają w pliku nietknięte (z oryginalnym kerningiem i odstępami). */
+  function splitEdit(o) {
+    const old = o.pieces, nw = o.text.split("\n");
+    delete o.pieces; delete o.orig;
+    let p = 0;
+    while (p < old.length && p < nw.length && nw[p] === old[p].str) p++;
+    let s = 0;
+    while (s < old.length - p && s < nw.length - p && nw[nw.length - 1 - s] === old[old.length - 1 - s].str) s++;
+    let midOld = old.slice(p, old.length - s), midNew = nw.slice(p, nw.length - s);
+    if (!midOld.length) return;
+    if (s) { // kawałki pod zmianą zostają tylko wtedy, gdy zmiana nie przesunęła ich w pionie
+      const m = (mctx.font = `${o.i ? "italic " : ""}${o.b ? "700 " : "400 "}${o.size}px ${famCss(o.font)}${isSrc(o.font) ? ", " + FAMILY[srcFb(o.font)] : ""}, sans-serif`, tx => mctx.measureText(tx).width);
+      const newLines = midNew.reduce((a, t) => a + wrapLines(t, o.w || 0, m).length, 0);
+      if (newLines !== midOld.reduce((a, q) => a + q.n, 0)) { s = 0; midOld = old.slice(p); midNew = nw.slice(p); }
+    }
+    if (p === 0 && s === 0) return;
+    const bb = midOld.reduce((a, q) => [Math.min(a[0], q.bbox[0]), Math.min(a[1], q.bbox[1]), Math.max(a[2], q.bbox[2]), Math.max(a[3], q.bbox[3])], [1e9, 1e9, -1e9, -1e9]);
+    o.text = midNew.join("\n");
+    o.y = midOld[0].y;
+    o.cover = { x0: bb[0], y0: bb[1], x1: bb[2], y1: bb[3], color: o.cover.color };
+  }
+  const mctx = document.createElement("canvas").getContext("2d");
   function finishEdit() {
     if (!editing) return;
     const { o } = editing;
@@ -804,6 +833,7 @@ export function initEdit(api) {
     if (d) { d.onblur = null; d.classList.remove("editing"); d.contentEditable = "false"; }
     const text = (d ? d.innerText : o.text).replace(/\n$/, "");
     o.text = text;
+    if (o.pieces && o.cover && text !== o.orig) splitEdit(o);
     if (!text && !o.cover) { P.ov = P.ov.filter(x => x !== o); if (selId === o.id) selId = null; }
     api.changed();
     build();
@@ -847,7 +877,7 @@ export function initEdit(api) {
       if (tx) {
         const bb = boxPx(...tx.bbox);
         const col = sample(bb);
-        o = { id: newId(), t: "text", x: tx.x, y: tx.y, size: Math.round(tx.size * 10) / 10, font: tx.fam, b: tx.bold, i: tx.ital, color: col.fg, text: tx.str, rot: tx.rot, _fresh: true,
+        o = { id: newId(), t: "text", x: tx.x, y: tx.y, size: Math.round(tx.size * 10) / 10, font: tx.fam, b: tx.bold, i: tx.ital, color: col.fg, text: tx.str, orig: tx.str, pieces: tx.pieces, rot: tx.rot, _fresh: true,
           w: tx.n > 1 ? tx.w : undefined, lh: tx.n > 1 ? Math.round(tx.lh * 1000) / 1000 : undefined,
           cover: { x0: tx.bbox[0], y0: tx.bbox[1], x1: tx.bbox[2], y1: tx.bbox[3], color: col.bg } };
         await ensureFace(o.font, o.b, o.i);
