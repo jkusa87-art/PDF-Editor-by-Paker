@@ -1,6 +1,7 @@
 // PDF Editor by Paker – edycja zawartości strony w widoku dużej strony:
 // dopisywanie i zmiana tekstu, prostokąty, wstawianie obrazów oraz przesuwanie / zmiana rozmiaru / usuwanie obrazów z pliku.
 // Zmiany trzymane są w p.ov (lista obiektów strony, w układzie współrzędnych PDF) i nanoszone na plik przy zapisie (editops.js).
+import { prepareSrcFont } from "./fontfix.js";
 import { lineH, baseTop, wrapLines, FONT_FILES, FM, fontKey, fontFile, isSrc, pageFonts, scanImages, arrowSegs, frameOf } from "./editops.js";
 import { imageKind, loadLib } from "./pdfops.js";
 
@@ -12,6 +13,8 @@ const DEFAULTS = { font: "sans", size: 14, color: "#000000", b: 0, i: 0 };
 // czcionki wyjęte z otwartych PDF-ów (edycja tekstu zachowuje ich wygląd): id „src:N” → { css, bytes, name, mono }
 const srcFonts = new Map();
 let srcSeq = 0;
+// zamiennik dla znaków, których brakuje w czcionce z pliku: krój o podobnym charakterze
+const srcFb = id => { const f = srcFonts.get(id); if (!f) return "sans"; if (f.mono) return "mono"; return (/serif/i.test(f.name) && !/sans/i.test(f.name)) || /times|georgia|garamond|palatino|tinos|roman/i.test(f.name) ? "serif" : "sans"; };
 const famCss = f => FAMILY[f] || srcFonts.get(f)?.css || FAMILY.sans;
 const fontBytes = new Map();
 const fontLoading = new Map();
@@ -32,7 +35,7 @@ export async function ensureFace(family, b, i) {
   const key = fontKey(family, !!b, !!i);
   if (faceDone.has(key)) return;
   faceDone.add(key);
-  if (isSrc(family)) await ensureFace(srcFonts.get(family)?.mono ? "mono" : "sans", b, i); // zamiennik dla znaków, których nie ma w czcionce z pliku
+  if (isSrc(family)) await ensureFace(srcFb(family), b, i); // zamiennik dla znaków, których nie ma w czcionce z pliku
   try {
     const buf = (await loadFontBytes(fontFile(key))).slice().buffer;
     const ff = new FontFace(famCss(family), buf, { weight: b ? "700" : "400", style: i ? "italic" : "normal" });
@@ -50,7 +53,7 @@ const imgStore = new Map(); // id → { bytes, url, el }
 let idSeq = 0;
 const newId = () => "o" + Date.now().toString(36) + (++idSeq);
 export const imageBytes = id => imgStore.get(id)?.bytes;
-export const editIO = async () => ({ fontkit: await getFontkit(), loadFont: loadFontBytes, imageBytes, srcFallback: id => (srcFonts.get(id)?.mono ? "mono" : "sans") });
+export const editIO = async () => ({ fontkit: await getFontkit(), loadFont: loadFontBytes, imageBytes, srcFallback: srcFb });
 
 // ───────── malowanie zmian na płótnie (eksport do JPG/PNG, podgląd, miniatury) ─────────
 export async function paintOverlays(ctx, p, vp) {
@@ -125,7 +128,7 @@ export async function paintOverlays(ctx, p, vp) {
       ctx.rotate(((vp.rotation - (o.rot || 0)) * Math.PI) / 180);
       ctx.fillStyle = o.color;
       ctx.textBaseline = "alphabetic";
-      ctx.font = `${o.i ? "italic " : ""}${o.b ? "700 " : "400 "}${o.size * scale}px ${famCss(o.font)}${isSrc(o.font) ? ", " + FAMILY[srcFonts.get(o.font)?.mono ? "mono" : "sans"] : ""}, sans-serif`;
+      ctx.font = `${o.i ? "italic " : ""}${o.b ? "700 " : "400 "}${o.size * scale}px ${famCss(o.font)}${isSrc(o.font) ? ", " + FAMILY[srcFb(o.font)] : ""}, sans-serif`;
       ctx.fontKerning = "none";
       wrapLines(o.text, o.w ? o.w * scale : 0, tx => ctx.measureText(tx).width).forEach((ln, k) => ctx.fillText(ln, 0, k * lineH(o) * scale));
       ctx.restore();
@@ -187,16 +190,11 @@ export function initEdit(api) {
         if (!srcKeys.has(key)) {
           let id = null;
           try {
-            const font = fk.create(f.bytes);
-            const fs = font["OS/2"]?.fsType ?? 0;
-            // wolno używać tylko wtedy, gdy twórca czcionki pozwala na edycję i tworzenie podzbiorów
-            const ok = typeof fs === "object"
-              ? !fs.noEmbedding && !fs.noSubsetting && !fs.bitmapOnly && !(fs.viewOnly && !fs.editable)
-              : !(fs & 0x2) && !(fs & 0x100) && !(fs & 0x200) && !((fs & 0x4) && !(fs & 0x8));
-            const mapped = ["a", "e", "o", "0"].some(ch => font.hasGlyphForCodePoint(ch.codePointAt(0)));
-            if (ok && mapped && font.unitsPerEm) {
+            const ready = prepareSrcFont(f, fk);
+            if (ready) {
+              const { bytes, font } = ready;
               id = "src:" + (++srcSeq);
-              srcFonts.set(id, { css: "PakerSrc" + srcSeq, bytes: f.bytes, name: f.base.replace(/^[A-Z]{6}\+/, ""), mono: f.fixed });
+              srcFonts.set(id, { css: "PakerSrc" + srcSeq, bytes, name: f.base.replace(/^[A-Z]{6}\+/, ""), mono: f.fixed });
               FM[id] = { a: Math.abs(font.ascent) / font.unitsPerEm, d: Math.abs(font.descent) / font.unitsPerEm, gap: Math.abs(font.lineGap || 0) / font.unitsPerEm };
             }
           } catch (e) { console.warn("czcionka z pliku:", e); }
@@ -442,7 +440,7 @@ export function initEdit(api) {
   }
 
   function styleText(d, o) {
-    d.style.fontFamily = famCss(o.font) + (isSrc(o.font) ? ", " + FAMILY[srcFonts.get(o.font)?.mono ? "mono" : "sans"] : "") + ", sans-serif";
+    d.style.fontFamily = famCss(o.font) + (isSrc(o.font) ? ", " + FAMILY[srcFb(o.font)] : "") + ", sans-serif";
     d.style.fontWeight = o.b ? "700" : "400";
     d.style.fontStyle = o.i ? "italic" : "normal";
     d.style.fontSize = o.size * scale + "px";
