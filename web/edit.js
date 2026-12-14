@@ -273,7 +273,16 @@ export function initEdit(api) {
       const bb = b.lines.reduce((a, l) => [Math.min(a[0], l.bbox[0]), Math.min(a[1], l.bbox[1]), Math.max(a[2], l.bbox[2]), Math.max(a[3], l.bbox[3])], [1e9, 1e9, -1e9, -1e9]);
       let lh;
       if (n > 1) { const ds = b.lines.slice(1).map((l, i) => (b.lines[i].y - l.y) / f.size).sort((x, y) => x - y); lh = ds[Math.floor(ds.length / 2)]; }
-      return { str: b.lines.map(l => l.str.replace(/\s+$/, "")).join(" "), x: b.left, y: f.y, size: f.size, rot: 0, bbox: bb, fam: b.fam, bold: b.bold, ital: b.ital, w: (b.right - b.left) * 1.03, lh, n };
+      // koniec wiersza, po którym następne słowo by się jeszcze zmieściło, to twardy podział – zostaje, zamiast zlewać wiersze w jeden akapit
+      const W = (b.right - b.left) * 1.03;
+      const str = b.lines.map((l, i) => {
+        const t = l.str.replace(/\s+$/, "");
+        const nx = b.lines[i + 1];
+        if (!nx) return t;
+        const cw = (l.x1 - l.x) / Math.max(1, l.str.length), nw = (nx.str.trim().split(/\s+/)[0] || "").length;
+        return t + ((l.x1 - b.left) + (nw + 1) * cw <= W ? "\n" : " ");
+      }).join("");
+      return { str, x: b.left, y: f.y, size: f.size, rot: 0, bbox: bb, fam: b.fam, bold: b.bold, ital: b.ital, w: (b.right - b.left) * 1.03, lh, n };
     });
     for (const it of items) if (Math.abs(it.rot) >= 1) out.push({ str: it.str, x: it.x, y: it.y, size: it.size, rot: it.rot, bbox: it.bbox, fam: it.fam, bold: it.bold, ital: it.ital, n: 1 });
     return out;
