@@ -453,6 +453,7 @@ body.pageview #tools { left: calc(50% + 84px); }
 .ov { position: absolute; box-sizing: border-box; line-height: 1; }
 .ov.hit { cursor: move; }
 .ov.cover, .ov.imgcut { pointer-events: none; }
+#ovLayer.m-select .ov.imgcut { pointer-events: auto; } /* poprawiony wcześniej obraz musi dać się znów zaznaczyć, przesunąć i zmienić */
 .ov.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
 #ovLayer.m-select .ov.hit:hover:not(.sel), #ovLayer.m-text .ov.txhit:hover { outline: 1.5px dashed var(--accent); outline-offset: 1px; }
 .ov.txhit { cursor: text; }
