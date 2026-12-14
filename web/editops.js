@@ -228,6 +228,49 @@ export function scanImages(doc, leaf) {
   return { text, images };
 }
 
+/** Linie poziome i pionowe narysowane na stronie (ramki tabel, podkreślenia) – do dzielenia tekstu na komórki. */
+export function scanRules(doc, leaf) {
+  const text = pageContent(doc, leaf);
+  const hs = [], vs = [];
+  let ctm = [1, 0, 0, 1, 0, 0], segs = [], cur = null, start = null;
+  const stack = [];
+  const num = o => o.args.every(a => a.t === "num") ? o.args.map(a => a.v) : null;
+  const line = (p, q, force) => {
+    const dx = q[0] - p[0], dy = q[1] - p[1];
+    if (Math.abs(dy) < 0.8 && Math.abs(dx) > 3) hs.push({ y: (p[1] + q[1]) / 2, x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]) });
+    else if (Math.abs(dx) < 0.8 && Math.abs(dy) > 3) vs.push({ x: (p[0] + q[0]) / 2, y0: Math.min(p[1], q[1]), y1: Math.max(p[1], q[1]) });
+  };
+  const paint = (stroke, fill) => {
+    for (const g of segs) {
+      if (g.re) {
+        const [a, b, c, d] = g.re, w = Math.abs(c[0] - a[0]), h = Math.abs(d[1] - a[1]);
+        if (fill && !stroke) { // cienki wypełniony prostokąt to po prostu linia
+          if (h <= 2.5 && w > 3) line([Math.min(a[0], c[0]), (a[1] + d[1]) / 2], [Math.max(a[0], c[0]), (a[1] + d[1]) / 2]);
+          else if (w <= 2.5 && h > 3) line([(a[0] + c[0]) / 2, Math.min(a[1], d[1])], [(a[0] + c[0]) / 2, Math.max(a[1], d[1])]);
+        } else if (stroke) { line(a, g.re[1]); line(g.re[1], c); line(c, d); line(d, a); }
+      } else if (stroke) line(g.p, g.q);
+    }
+  };
+  for (const o of parseOps(text)) {
+    const a = o.args;
+    switch (o.op) {
+      case "q": stack.push([...ctm]); break;
+      case "Q": if (stack.length) ctm = stack.pop(); break;
+      case "cm": { const v = num(o); if (v?.length === 6) ctm = mul(v, ctm); break; }
+      case "m": { const v = num(o); if (v?.length === 2) { cur = ap(ctm, v[0], v[1]); start = cur; } break; }
+      case "l": { const v = num(o); if (v?.length === 2 && cur) { const q = ap(ctm, v[0], v[1]); segs.push({ p: cur, q }); cur = q; } break; }
+      case "h": if (cur && start) { segs.push({ p: cur, q: start }); cur = start; } break;
+            case "re": { const v = num(o); if (v?.length === 4) { const [x, y, w, h] = v; segs.push({ re: [ap(ctm, x, y), ap(ctm, x + w, y), ap(ctm, x + w, y + h), ap(ctm, x, y + h)] }); } break; }
+      case "S": case "s": paint(true, false); segs = []; cur = null; break;
+      case "B": case "B*": case "b": case "b*": paint(true, true); segs = []; cur = null; break;
+      case "f": case "F": case "f*": paint(false, true); segs = []; cur = null; break;
+      case "n": segs = []; cur = null; break;
+      default: break;
+    }
+  }
+  return { h: hs, v: vs };
+}
+
 /**
  * Zmienia obrazy na stronie: edits = [{ k, del: true } | { k, bbox: [x0, y0, x1, y1] }] (k z scanImages).
  * Obraz „usunięty” znika z treści strony, „przesunięty/zmieniony” dostaje dodatkową macierz.
