@@ -43,7 +43,46 @@ export const FONT_FILES = {
   "cambria": "Caladea_400Regular.ttf", "cambria-b": "Caladea_700Bold.ttf", "cambria-i": "Caladea_400Regular_Italic.ttf", "cambria-bi": "Caladea_700Bold_Italic.ttf",
   "mono": "Cousine_400Regular.ttf", "mono-b": "Cousine_700Bold.ttf", "mono-i": "Cousine_400Regular_Italic.ttf", "mono-bi": "Cousine_700Bold_Italic.ttf",
 };
-export const fontKey = (family, b, i) => `${family}${b && i ? "-bi" : b ? "-b" : i ? "-i" : ""}`;
+/** Czcionki wyjęte z samego PDF-a mają rodzinę „src:N” (jeden plik, bez wariantów pogrubienia i kursywy). */
+export const isSrc = f => typeof f === "string" && f.startsWith("src:");
+export const fontKey = (family, b, i) => (isSrc(family) ? family : `${family}${b && i ? "-bi" : b ? "-b" : i ? "-i" : ""}`);
+export const fontFile = key => FONT_FILES[key] || key;
+
+/**
+ * Czcionki osadzone w pliku dla danej strony: [{ base, bytes, subset, fixed }].
+ * Tylko czcionki, które da się otworzyć jako TrueType/OpenType (FontFile2 albo FontFile3 typu OpenType).
+ */
+export function pageFonts(doc, leaf) {
+  const ctx = doc.context, out = [];
+  const name = x => { const v = x && ctx.lookup(x); return v instanceof PDFName ? String(v).replace(/^\//, "") : ""; };
+  const res = leaf.getInheritableAttribute?.(N("Resources")) ?? leaf.get(N("Resources"));
+  const resDict = res ? ctx.lookupMaybe(res, PDFDict) : null;
+  const fonts = resDict ? ctx.lookupMaybe(resDict.get(N("Font")), PDFDict) : null;
+  if (!fonts) return out;
+  for (const [, ref] of fonts.entries()) {
+    try {
+      const font = ctx.lookupMaybe(ref, PDFDict);
+      if (!font) continue;
+      let holder = font;
+      if (font.get(N("Subtype")) === N("Type0")) {
+        const arr = ctx.lookupMaybe(font.get(N("DescendantFonts")), PDFArray);
+        holder = arr && ctx.lookupMaybe(arr.get(0), PDFDict);
+      }
+      const desc = holder && ctx.lookupMaybe(holder.get(N("FontDescriptor")), PDFDict);
+      if (!desc) continue;
+      let st = desc.get(N("FontFile2")) ? ctx.lookup(desc.get(N("FontFile2"))) : null;
+      if (!st && desc.get(N("FontFile3"))) {
+        const f3 = ctx.lookup(desc.get(N("FontFile3")));
+        if (f3?.dict?.get(N("Subtype")) === N("OpenType")) st = f3;
+      }
+      if (!(st instanceof PDFRawStream)) continue;
+      const base = name(desc.get(N("FontName"))) || name(font.get(N("BaseFont")));
+      const flags = ctx.lookupMaybe(desc.get(N("Flags")), PDFNumber)?.asNumber() || 0;
+      out.push({ base, bytes: decodePDFRawStream(st).decode(), subset: /^[A-Z]{6}\+/.test(base), fixed: !!(flags & 1) });
+    } catch { /* pomiń tę czcionkę */ }
+  }
+  return out;
+}
 
 // ───────── macierze 2D (PDF: wiersze [a b c d e f]; mul(A, B) = najpierw A, potem B) ─────────
 export const mul = (A, B) => [
@@ -419,7 +458,7 @@ export async function applyEdits(doc, list, io) {
   let kitDone = false;
   const getFont = async (family, b, i) => {
     const key = fontFileKey(family, b, i);
-    const file = FONT_FILES[key];
+    const file = fontFile(key);
     if (!fonts.has(file)) {
       if (!kitDone) { doc.registerFontkit(io.fontkit); kitDone = true; }
       fonts.set(file, await doc.embedFont(await io.loadFont(file), { subset: true }));
@@ -459,10 +498,34 @@ export async function applyEdits(doc, list, io) {
         }
         if (!o.text) continue;
         const font = await getFont(o.font, o.b, o.i);
-        const lines = wrapLines(o.text, o.w, t => font.widthOfTextAtSize(t, o.size));
-        page.drawText(lines.join("\n"), {
-          x: o.x, y: o.y, size: o.size, font, color: hexRgb(o.color), lineHeight: lineH(o),
-          rotate: degrees(o.rot || 0),
+        if (!isSrc(o.font)) {
+          const lines = wrapLines(o.text, o.w, t => font.widthOfTextAtSize(t, o.size));
+          page.drawText(lines.join("\n"), {
+            x: o.x, y: o.y, size: o.size, font, color: hexRgb(o.color), lineHeight: lineH(o),
+            rotate: degrees(o.rot || 0),
+          });
+          continue;
+        }
+        // czcionka z pliku zwykle ma tylko litery użyte w dokumencie – brakujące znaki rysujemy zamiennikiem, resztę oryginałem
+        const cs = new Set(font.getCharacterSet());
+        const fb = await getFont(io.srcFallback?.(o.font) || "sans", o.b, o.i);
+        const runs = str => {
+          const out = [];
+          for (const ch of str) {
+            const f = cs.has(ch.codePointAt(0)) ? font : fb;
+            const last = out[out.length - 1];
+            if (last && last.f === f) last.t += ch; else out.push({ f, t: ch });
+          }
+          return out;
+        };
+        const widthOf = str => runs(str).reduce((acc, r) => acc + r.f.widthOfTextAtSize(r.t, o.size), 0);
+        const th = ((o.rot || 0) * Math.PI) / 180, cos = Math.cos(th), sin = Math.sin(th), lh = lineH(o);
+        wrapLines(o.text, o.w, widthOf).forEach((ln, k) => {
+          let dx = 0;
+          for (const r of runs(ln)) {
+            page.drawText(r.t, { x: o.x + sin * k * lh + cos * dx, y: o.y - cos * k * lh + sin * dx, size: o.size, font: r.f, color: hexRgb(o.color), rotate: degrees(o.rot || 0) });
+            dx += r.f.widthOfTextAtSize(r.t, o.size);
+          }
         });
       } else if (o.t === "rect") {
         const f = frameOf(o), c = Math.cos(f.th), s = Math.sin(f.th), fill = o.fill !== false;
