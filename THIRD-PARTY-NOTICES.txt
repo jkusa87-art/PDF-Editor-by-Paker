@@ -8,6 +8,7 @@ pdf.js (pdfjs-dist) – Mozilla Foundation – Apache License 2.0
   https://github.com/cantoo-scribe/fontkit
 
 Arimo, Tinos, Cousine – Apache License 2.0 (fonts used for added text; licences: web/lib/fonts/LICENSE-*.txt)
+Carlito, Caladea – SIL Open Font License 1.1 (replacements for Calibri and Cambria; licences: web/lib/fonts/LICENSE-*.txt)
   https://fonts.google.com/ (Chrome OS core fonts, metric-compatible with Arial, Times New Roman, Courier New)
 
 @cantoo/pdf-lib – Cantoo Scribe (fork of pdf-lib by Andrew Dillon) – MIT License

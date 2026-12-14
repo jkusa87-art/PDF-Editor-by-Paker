@@ -13,13 +13,15 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 cd "$TMP"
-npm pack --silent "pdfjs-dist@$PDFJS" "@cantoo/pdf-lib@$PDFLIB" "@expo-google-fonts/arimo" "@expo-google-fonts/tinos" "@expo-google-fonts/cousine" >/dev/null
-mkdir pdfjs pdflib arimo tinos cousine
+npm pack --silent "pdfjs-dist@$PDFJS" "@cantoo/pdf-lib@$PDFLIB" "@expo-google-fonts/arimo" "@expo-google-fonts/tinos" "@expo-google-fonts/cousine" "@expo-google-fonts/carlito" "@expo-google-fonts/caladea" >/dev/null
+mkdir pdfjs pdflib arimo tinos cousine carlito caladea
 tar -xzf pdfjs-dist-*.tgz -C pdfjs
 tar -xzf cantoo-pdf-lib-*.tgz -C pdflib
 tar -xzf expo-google-fonts-arimo-*.tgz -C arimo
 tar -xzf expo-google-fonts-tinos-*.tgz -C tinos
 tar -xzf expo-google-fonts-cousine-*.tgz -C cousine
+tar -xzf expo-google-fonts-carlito-*.tgz -C carlito
+tar -xzf expo-google-fonts-caladea-*.tgz -C caladea
 
 rm -rf "$DEST"
 mkdir -p "$DEST/pdfjs"
@@ -39,7 +41,7 @@ mkdir fk && (cd fk && npm init -y >/dev/null && npm i --silent "@cantoo/fontkit@
 cp "$TMP/fk/fontkit.esm.js" "$DEST/fontkit.esm.js"
 cp "$TMP/fk/node_modules/@cantoo/fontkit/LICENSE" "$DEST/LICENSE-fontkit.txt"
 mkdir -p "$DEST/fonts"
-for fam in Arimo Tinos Cousine; do
+for fam in Arimo Tinos Cousine Carlito Caladea; do
   d="$TMP/$(echo $fam | tr 'A-Z' 'a-z')/package"
   for st in 400Regular 700Bold 400Regular_Italic 700Bold_Italic; do cp "$d/$st/${fam}_$st.ttf" "$DEST/fonts/"; done
   cp "$d/LICENSE_FONT" "$DEST/fonts/LICENSE-$fam.txt"
