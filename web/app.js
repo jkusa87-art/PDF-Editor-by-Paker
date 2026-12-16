@@ -1,6 +1,6 @@
 // PDF Editor by Paker – główna logika (wspólna dla Windows, Linuxa, Androida i wersji w przeglądarce)
 import * as pdfjsLib from "./lib/pdfjs/pdf.min.mjs";
-import { t, setLang, detectLang, getLang, translatePage } from "./i18n.js";
+import { t, setLang, detectLang, getLang, translatePage, NAMES } from "./i18n.js";
 import { host } from "./bridge.js";
 import * as ops from "./pdfops.js";
 import * as eops from "./editops.js";
@@ -28,6 +28,7 @@ function applyTheme() {
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 applyTheme();
 setLang(detectLang(settings.lang));
+for (const [code, name] of Object.entries(NAMES)) $("setLang").add(new Option(name, code));
 translatePage();
 if (host.kind === "android") body.classList.add("android");
 if (host.connected) body.classList.add("has-host");
@@ -98,7 +99,7 @@ function busy(on, text) {
 function progress(p) {
   $("loading").querySelector("span").textContent = t("working", { p: Math.round(p * 100) });
 }
-const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1).replace(".", getLang() === "pl" ? "," : ".") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+const fmtSize = n => n > 1048576 ? (n / 1048576).toLocaleString(getLang(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
 
 // ───────── stan dokumentu ─────────
 /** Źródła stron: id → {id, name, bytes, password, pdf (pdf.js), sizes:[{w,h}], color, image} */
@@ -159,7 +160,7 @@ function setDirty(v) {
 function updateTitle() {
   const name = doc.name || "";
   $("docTitle").textContent = name;
-  const title = (dirty ? "• " : "") + (name ? name + " – " : "") + "PDF Editor by Paker";
+  const title = (dirty ? "• " : "") + (name ? name + " – " : "") + t("appName");
   document.title = title;
   host.send({ cmd: "title", title });
 }
@@ -1164,6 +1165,7 @@ async function numbersDialog() {
     size: Math.min(48, Math.max(6, +$("numSize").value || 11)), skipFirst: $("numSkipFirst").checked, pageWord: t("pageWord"),
   };
   localStorage.setItem("paker.editor.numbers", JSON.stringify({ pos: o.pos, format: o.format, size: o.size }));
+  o.io = await edit.editIO();
   await bake(d => ops.addPageNumbers(d, o));
 }
 
@@ -1593,6 +1595,7 @@ window.addEventListener("beforeunload", e => { if (dirty && !host.connected) { e
 
 updateTitle();
 render();
+host.send({ cmd: "settings", lang: getLang() });
 host.send({ cmd: "ready", autoUpdate: settings.autoUpdate });
 
 // do testów automatycznych

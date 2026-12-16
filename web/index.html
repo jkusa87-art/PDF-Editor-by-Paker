@@ -143,7 +143,7 @@
 <section id="welcome">
   <div class="card">
     <img src="img/logo.svg" alt="" class="logo">
-    <h1>PDF Editor <small>by Paker</small></h1>
+    <h1><span data-l="appShort">PDF Editor</span> <small>by Paker</small></h1>
     <p class="tag" data-l="tagline"></p>
     <button id="btnOpenBig" class="primary"><svg><use href="#i-open"/></svg><span data-l="openPdf"></span></button>
     <p class="muted drop-hint" data-l="dropHint"></p>
@@ -347,7 +347,7 @@
   <form method="dialog">
     <h3 data-l="settings"></h3>
     <label class="field"><span data-l="language"></span>
-      <select id="setLang"><option value="auto" data-l="langAuto"></option><option value="pl">Polski</option><option value="en">English</option></select></label>
+      <select id="setLang"><option value="auto" data-l="langAuto"></option></select></label>
     <label class="field"><span data-l="theme"></span>
       <select id="setTheme"><option value="auto" data-l="themeAuto"></option><option value="light" data-l="themeLight"></option><option value="dark" data-l="themeDark"></option></select></label>
     <label class="field"><span data-l="imagePage"></span>
@@ -360,7 +360,7 @@
 <dialog id="dlgAbout" class="dlg">
   <form method="dialog" class="about">
     <img src="img/logo.svg" alt="" class="logo">
-    <h3>PDF Editor by Paker</h3>
+    <h3 data-l="appName">PDF Editor by Paker</h3>
     <p id="aboutVersion" class="muted"></p>
     <p data-l="aboutText"></p>
     <p class="muted small" data-l="aboutLicense"></p>

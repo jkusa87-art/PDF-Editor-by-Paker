@@ -98,6 +98,7 @@ internal sealed class EditorWindow
         {
             switch (cmd)
             {
+                case "settings": Lang.Set((string?)m["lang"] ?? ""); break;
                 case "ready": OnReady((bool?)m["autoUpdate"] ?? true); break;
                 case "checkUpdate": _ = Updater.CheckAsync(Send, manual: true); break;
                 case "updateInstall": _ = InstallUpdate(); break;

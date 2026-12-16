@@ -18,7 +18,7 @@ using Uri = Android.Net.Uri;
 
 namespace PakerEditor.Droid;
 
-[Activity(Label = "PDF Editor by Paker", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask,
+[Activity(Label = "@string/app_name", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask,
     Theme = "@style/EditorTheme",
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |
                            ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden |
@@ -129,6 +129,7 @@ public class MainActivity : Activity
         {
             switch ((string?)m["cmd"])
             {
+                case "settings": Lang.Set((string?)m["lang"] ?? ""); break;
                 case "ready": OnReady((bool?)m["autoUpdate"] ?? true); break;
 #if PLAY_STORE
                 case "checkUpdate": Send(new JsonObject { ["event"] = "upToDate", ["store"] = true }); break;
@@ -366,7 +367,7 @@ public class MainActivity : Activity
     {
         try
         {
-            using (var os = ContentResolver!.OpenOutputStream(uri, "wt") ?? throw new IOException("Nie można zapisać pliku"))
+            using (var os = ContentResolver!.OpenOutputStream(uri, "wt") ?? throw new IOException(Lang.T("Nie można zapisać pliku")))
                 os.Write(data);
             string name = DisplayName(uri);
             Recent.Add(this, uri.ToString()!, name);
@@ -400,8 +401,8 @@ public class MainActivity : Activity
                 string ext = Path.GetExtension(name).ToLowerInvariant();
                 string mime = ext switch { ".pdf" => "application/pdf", ".png" => "image/png", ".jpg" or ".jpeg" => "image/jpeg", _ => "application/octet-stream" };
                 var doc = Android.Provider.DocumentsContract.CreateDocument(ContentResolver!, parent, mime, name)
-                          ?? throw new IOException("Nie można utworzyć pliku " + name);
-                using var os = ContentResolver!.OpenOutputStream(doc, "wt") ?? throw new IOException("Nie można zapisać pliku " + name);
+                          ?? throw new IOException(Lang.T("Nie można utworzyć pliku") + " " + name);
+                using var os = ContentResolver!.OpenOutputStream(doc, "wt") ?? throw new IOException(Lang.T("Nie można zapisać pliku") + " " + name);
                 os.Write(data);
             }
             Send(new JsonObject { ["event"] = "savedFiles", ["count"] = items.Count });
@@ -698,7 +699,7 @@ internal static class Updater
             {
                 await using var fs = File.OpenRead(file.AbsolutePath);
                 if (!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fs)).Equals(r.Sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("Suma kontrolna się nie zgadza – plik jest uszkodzony.");
+                    throw new IOException(Lang.T("Suma kontrolna się nie zgadza – plik jest uszkodzony."));
             }
             send(new JsonObject { ["event"] = "updateHandedOff" });
             var uri = FileProvider.GetUriForFile(a, a.PackageName + ".files", file);

@@ -30,6 +30,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- wspólny interfejs jako zasoby aplikacji: assets/web/... -->
+    <Compile Include="..\PakerEditor\Lang.cs" Link="Lang.cs" />
     <AndroidAsset Include="..\web\**\*" Exclude="..\web\_*" Link="Assets\web\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <!-- Wersja do Sklepu Google Play: dotnet publish -p:PlayStore=true (AAB, bez własnego aktualizatora). -->
