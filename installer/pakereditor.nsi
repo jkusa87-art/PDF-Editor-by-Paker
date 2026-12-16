@@ -111,8 +111,8 @@ FunctionEnd
 
 LangString T_WELCOME ${LANG_POLISH} "PDF Editor by Paker"
 LangString T_WELCOME ${LANG_ENGLISH} "PDF Editor by Paker"
-LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy edytor plików PDF z rodziny programów Paker – bez reklam, bez konta i bez wysyłania plików do internetu.$\r$\nObraca, usuwa i przestawia strony, łączy i dzieli pliki, zamienia zdjęcia na PDF i PDF na obrazy, dodaje numery stron, znak wodny i hasło, zmniejsza rozmiar plików.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
-LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free PDF editor from the Paker family of programs – no ads, no account and no uploading files to the internet.$\r$\nIt rotates, deletes and reorders pages, merges and splits files, turns pictures into PDFs and PDFs into pictures, adds page numbers, watermarks and passwords, and reduces file size.$\r$\n$\r$\nClick Next to continue."
+LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy edytor plików PDF z rodziny programów Paker – bez konta i bez wysyłania plików do internetu.$\r$\nObraca, usuwa i przestawia strony, łączy i dzieli pliki, zamienia zdjęcia na PDF i PDF na obrazy, dodaje numery stron, znak wodny i hasło, zmniejsza rozmiar plików.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
+LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free PDF editor from the Paker family of programs – no account and no uploading files to the internet.$\r$\nIt rotates, deletes and reorders pages, merges and splits files, turns pictures into PDFs and PDFs into pictures, adds page numbers, watermarks and passwords, and reduces file size.$\r$\n$\r$\nClick Next to continue."
 LangString T_FINISH ${LANG_POLISH} "Gotowe"
 LangString T_FINISH ${LANG_ENGLISH} "Done"
 LangString T_FINISH_TEXT ${LANG_POLISH} "PDF Editor by Paker jest zainstalowany.$\r$\n$\r$\nWskazówka: kliknij plik PDF prawym przyciskiem myszy i wybierz „Edytuj w PDF Editor”."

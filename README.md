@@ -2,7 +2,7 @@
 
 <h1 align="center">PDF Editor by Paker</h1>
 
-<p align="center"><b>Darmowy edytor PDF bez reklam – na komputer i telefon.</b><br>
+<p align="center"><b>Darmowy edytor PDF – na komputer i telefon.</b><br>
 Z rodziny programów <a href="https://github.com/jkusa87-art/Paker">Paker</a>.<br>
 <a href="README.en.md">English version</a></p>
 
@@ -30,7 +30,7 @@ Wersja przenośna, paczka `.deb` i `tar.gz` – na stronie [wydań](https://gith
 Edytory PDF w internecie każą wysyłać dokumenty na obcy serwer, a te na komputer często proszą o konto
 albo o płatną subskrypcję, żeby zwyczajnie obrócić stronę. **PDF Editor by Paker** robi to samo za darmo:
 
-- **bez reklam**, bez konta, bez śledzenia – **pliki nigdy nie opuszczają Twojego urządzenia**,
+- **za darmo**, bez konta – **pliki nigdy nie opuszczają Twojego urządzenia**,
 - **za darmo dla wszystkich** – także dla firm, szkół i urzędów,
 - ten sam wygląd i te same funkcje na Windows, Androidzie i Linuxie oraz [w przeglądarce](https://jkusa87-art.github.io/pdf-editor/).
 

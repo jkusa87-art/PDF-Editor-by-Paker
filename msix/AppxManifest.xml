@@ -17,7 +17,7 @@
     <DisplayName>PDF Editor by Paker</DisplayName>
     <PublisherDisplayName>Jacek Kusa</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
-    <Description>Free ad-free PDF editor – rotate, delete and reorder pages, merge, split, page numbers, watermark, password, compress.</Description>
+    <Description>Free PDF editor – rotate, delete and reorder pages, merge, split, page numbers, watermark, password, compress.</Description>
   </Properties>
 
   <Dependencies>
@@ -32,7 +32,7 @@
   <Applications>
     <Application Id="PDFEditor" Executable="PakerEditor.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="PDF Editor by Paker"
-                          Description="Free ad-free PDF editor"
+                          Description="Free PDF editor"
                           BackgroundColor="transparent"
                           Square150x150Logo="Assets\Square150x150Logo.png"
                           Square44x44Logo="Assets\Square44x44Logo.png">
