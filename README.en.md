@@ -46,7 +46,7 @@ account or a paid subscription just to rotate a page. **PDF Editor by Paker** do
 - 🔢 **page numbers** and 💧 **watermark** (accented letters supported)
 - 🗜️ **reduce file size** (recompresses images)
 - 🔒 **password** – add (AES-256) or remove; edit document properties (title, author)
-- ↩️ undo and redo for every change, page preview, 🌗 light and dark theme, Polish and English
+- ↩️ undo and redo for every change, page preview, 🌗 light and dark theme, 14 languages (system language, English when it is not available; switchable in Settings)
 - 📖 “Open in PDF Reader” button (if you have [PDF Reader by Paker](https://github.com/jkusa87-art/PDF-Reader-by-Paker)); forms and metadata of the edited file are kept
 
 ## Feedback, bugs, ideas

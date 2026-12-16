@@ -74,7 +74,7 @@ internal static class Platform
         using (var e = cls.CreateSubKey(@".pdf\OpenWithList\PakerEditor.exe")) { }
         using (var v = cls.CreateSubKey(@"SystemFileAssociations\.pdf\shell\PakerEditor"))
         {
-            v.SetValue("", Lang.T("Edytuj w PDF Editor", "Edit in PDF Editor"));
+            v.SetValue("", Lang.T("Edytuj w Edytorze PDF", "Edit in PDF Editor"));
             v.SetValue("Icon", $"\"{exe}\",0");
             v.SetValue("MultiSelectModel", "Player");
             using var c = v.CreateSubKey("command");
@@ -105,13 +105,6 @@ internal static class Platform
     }
 }
 
-/// <summary>Teksty okien systemowych (otwórz/zapisz) w języku systemu.</summary>
-internal static class Lang
-{
-    private static readonly bool Pl = CultureInfo.CurrentUICulture.Name.StartsWith("pl", StringComparison.OrdinalIgnoreCase)
-        || (Environment.GetEnvironmentVariable("LANG") ?? "").StartsWith("pl", StringComparison.OrdinalIgnoreCase);
-    public static string T(string pl, string en) => Pl ? pl : en;
-}
 
 /// <summary>Ustawienia programu (rozmiar okna, ostatni folder) w pliku JSON.</summary>
 internal static class AppSettings

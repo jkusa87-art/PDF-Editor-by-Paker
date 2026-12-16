@@ -1,6 +1,19 @@
 [Desktop Entry]
 Type=Application
 Name=PDF Editor by Paker
+Name[pl]=Edytor PDF by Paker
+Name[de]=PDF-Editor by Paker
+Name[fr]=Éditeur PDF by Paker
+Name[es]=Editor de PDF by Paker
+Name[it]=Editor PDF by Paker
+Name[pt]=Editor de PDF by Paker
+Name[nl]=PDF-editor by Paker
+Name[cs]=Editor PDF by Paker
+Name[sk]=Editor PDF by Paker
+Name[uk]=Редактор PDF by Paker
+Name[ru]=Редактор PDF by Paker
+Name[tr]=PDF Düzenleyici by Paker
+Name[zh]=PDF 编辑器 by Paker
 GenericName=PDF Editor
 GenericName[pl]=Edytor PDF
 Comment=Free PDF editor – rotate, delete and reorder pages, merge, split, page numbers, watermark, password

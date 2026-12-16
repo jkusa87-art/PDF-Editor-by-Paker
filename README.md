@@ -44,7 +44,7 @@ albo o płatną subskrypcję, żeby zwyczajnie obrócić stronę. **PDF Editor b
 - 🔢 **numery stron** i 💧 **znak wodny** (z polskimi znakami)
 - 🗜️ **zmniejszanie rozmiaru** pliku (przekompresowanie obrazów)
 - 🔒 **hasło** – dodaj (AES-256) albo zdejmij; edycja właściwości dokumentu (tytuł, autor)
-- ↩️ cofanie i ponawianie każdej zmiany, podgląd strony, 🌗 jasny i ciemny motyw, język polski i angielski
+- ↩️ cofanie i ponawianie każdej zmiany, podgląd strony, 🌗 jasny i ciemny motyw, 14 języków (język systemu, a gdy go brak – angielski; do zmiany w ustawieniach)
 - 📖 przycisk „Otwórz w PDF Reader” (jeśli masz [PDF Reader by Paker](https://github.com/jkusa87-art/PDF-Reader-by-Paker)); formularze i metadane edytowanego pliku zostają zachowane
 
 ## Opinie, błędy, pomysły
