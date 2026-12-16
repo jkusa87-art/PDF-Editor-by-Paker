@@ -36,10 +36,10 @@ Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libnotify4
 Installed-Size: $SIZE
 Maintainer: Jacek Kusa <j.kusa87@gmail.com>
 Homepage: https://github.com/jkusa87-art/PDF-Editor-by-Paker
-Description: PDF Editor by Paker - free PDF page editor without ads
+Description: PDF Editor by Paker - free PDF page editor
  Rotates, deletes and reorders pages, merges and splits PDF files,
  converts pictures to PDF and back, adds page numbers, watermarks and
- passwords and reduces file size. No ads, no account, no tracking.
+ passwords and reduces file size. No account needed.
 CTRL
 cat > "$D/DEBIAN/postinst" <<'POST'
 #!/bin/sh

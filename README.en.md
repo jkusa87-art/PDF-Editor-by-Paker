@@ -2,7 +2,7 @@
 
 <h1 align="center">PDF Editor by Paker</h1>
 
-<p align="center"><b>A free PDF editor without ads – for computers and phones.</b><br>
+<p align="center"><b>A free PDF editor – for computers and phones.</b><br>
 Part of the <a href="https://github.com/jkusa87-art/Paker">Paker</a> family of apps.<br>
 <a href="README.md">Wersja polska</a></p>
 
@@ -32,7 +32,7 @@ Portable version, `.deb` and `tar.gz`: see the [releases page](https://github.co
 Online PDF editors make you upload your documents to a stranger's server, and desktop ones often ask for an
 account or a paid subscription just to rotate a page. **PDF Editor by Paker** does the same for free:
 
-- **no ads**, no account, no tracking – **your files never leave your device**,
+- **free**, no account – **your files never leave your device**,
 - **free for everyone** – including businesses, schools and public offices,
 - the same look and features on Windows, Android and Linux, and [in the browser](https://jkusa87-art.github.io/pdf-editor/).
 
