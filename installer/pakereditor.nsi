@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "PDF Editor by Paker"
 !define EXE "PakerEditor.exe"
 !ifndef VERSION
-  !define VERSION "0.20.5"
+  !define VERSION "0.20.6"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\publish"
