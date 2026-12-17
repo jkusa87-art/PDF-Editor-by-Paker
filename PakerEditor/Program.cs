@@ -63,7 +63,7 @@ internal sealed class EditorWindow
 
     public void Run()
     {
-        _win.Load(_server.BaseUrl + "index.html");
+        _win.Load(_server.BaseUrl + "index.html" + (_startFiles.Count > 0 ? "?open=1" : ""));
         _win.WaitForClose();
         _server.Dispose();
     }

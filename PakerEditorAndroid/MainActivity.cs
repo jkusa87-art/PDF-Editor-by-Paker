@@ -75,7 +75,8 @@ public class MainActivity : Activity
         SystemUi.HandleBack(this, GoBack);
 
         _pendingIntent = Intent;
-        _web.LoadUrl(Origin + "/web/index.html");
+        bool withFile = Intent?.Action is Intent.ActionView or Intent.ActionEdit or Intent.ActionSend or Intent.ActionSendMultiple;
+        _web.LoadUrl(Origin + "/web/index.html" + (withFile ? "?open=1" : ""));
     }
 
     protected override void OnNewIntent(Intent? intent)
