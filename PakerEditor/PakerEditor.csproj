@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PakerEditor</RootNamespace>
     <AssemblyName>PakerEditor</AssemblyName>
-    <Version>0.20.5</Version>
+    <Version>0.20.6</Version>
     <Product>PDF Editor by Paker</Product>
     <Company>Paker</Company>
     <Description>PDF Editor by Paker – darmowy edytor PDF</Description>
