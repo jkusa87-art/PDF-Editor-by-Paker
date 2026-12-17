@@ -265,6 +265,13 @@ async function addSource(file) {
 
 /** Otwiera pliki: add=false – nowy dokument, add=true – dołącza strony (w miejscu at albo za zaznaczeniem). */
 async function openFiles(files, { add = false, at = null } = {}) {
+  try { return await openFilesInner(files, { add, at }); }
+  finally { body.classList.remove("starting"); }
+}
+// gdy program uruchomiono z plikiem, a plik jednak nie dotarł – po chwili pokaż ekran startowy
+if (body.classList.contains("starting")) setTimeout(() => { if (!pages.length && $("loading").hidden) body.classList.remove("starting"); }, 8000);
+
+async function openFilesInner(files, { add = false, at = null } = {}) {
   if (!files.length) return;
   if (!add || !pages.length) {
     if (!(await confirmDiscard())) return;

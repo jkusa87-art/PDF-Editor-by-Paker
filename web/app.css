@@ -155,6 +155,8 @@ button.primary:hover { filter: brightness(1.08); }
 button.link { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--accent); cursor: pointer; padding: 6px; margin-top: 14px; }
 button.link svg { width: 16px; height: 16px; }
 
+body.starting #welcome { display: none; }
+body.starting #loading[hidden] { display: flex !important; }
 #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bg) 75%, transparent); z-index: 50; }
 .spinner { width: 38px; height: 38px; border: 4px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
