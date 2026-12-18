@@ -15,7 +15,7 @@ const coarse = matchMedia("(pointer: coarse)").matches;
 
 // ───────── ustawienia ─────────
 const settings = Object.assign(
-  { lang: "auto", theme: "auto", autoUpdate: true, thumb: 170, imagePage: "a4", view: "page" },
+  { lang: "auto", theme: "auto", autoUpdate: true, barPos: "top", thumb: 170, imagePage: "a4", view: "page" },
   (() => { try { return JSON.parse(localStorage.getItem("paker.editor.settings")) || {}; } catch { return {}; } })()
 );
 function saveSettings() {
@@ -1426,6 +1426,7 @@ function showSettings() {
   $("setTheme").value = settings.theme;
   $("setImagePage").value = settings.imagePage;
   $("setAutoUpdate").checked = settings.autoUpdate;
+  $("setBarPos").value = settings.barPos === "right" ? "right" : "top";
   $("dlgSettings").showModal();
 }
 $("setTheme").onchange = e => { settings.theme = e.target.value; saveSettings(); applyTheme(); };
@@ -1640,3 +1641,23 @@ addEventListener("keydown", e => {
   else if (e.key === "-") { e.preventDefault(); setZoom(bigZoom / 1.25); }
   else if (e.key === "0") { e.preventDefault(); setZoom(1); }
 });
+
+// ───────── położenie paska narzędzi (u góry / z prawej) ─────────
+function applyBarPos() {
+  const right = settings.barPos === "right";
+  body.classList.toggle("vbar", right);
+  const b = $("btnBarPos");
+  b.dataset.t = right ? "barToTop" : "barToRight";
+  b.title = t(b.dataset.t);
+  b.setAttribute("aria-label", b.title);
+  b.querySelector("use").setAttribute("href", right ? "#i-dock-top" : "#i-dock-right");
+  dispatchEvent(new Event("resize"));
+}
+function setBarPos(pos) {
+  settings.barPos = pos === "right" ? "right" : "top";
+  saveSettings();
+  applyBarPos();
+}
+$("btnBarPos").onclick = () => setBarPos(settings.barPos === "right" ? "top" : "right");
+$("setBarPos").onchange = e => setBarPos(e.target.value);
+applyBarPos();

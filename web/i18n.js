@@ -5,6 +5,11 @@ export const NAMES = { pl: "Polski", en: "English", de: "Deutsch", fr: "Françai
 
 const T = {
   pl: {
+    toolbarPos: "Położenie paska narzędzi",
+    barTop: "U góry",
+    barRight: "Z prawej strony",
+    barToRight: "Przenieś pasek na prawą stronę",
+    barToTop: "Przenieś pasek na górę",
     appName: "Edytor PDF by Paker", appShort: "Edytor PDF",
     open: "Otwórz", openTip: "Otwórz plik PDF (Ctrl+O)", save: "Zapisz", saveTip: "Zapisz (Ctrl+S)", saveAs: "Zapisz jako…",
     add: "Dodaj pliki", addTip: "Dołącz inne pliki PDF lub zdjęcia", addMenu: "Dodaj pliki PDF lub zdjęcia…", share: "Udostępnij",
@@ -92,6 +97,11 @@ const T = {
     readerMissing: "Do czytania, podpisywania i wypełniania formularzy służy darmowy „Czytnik PDF by Paker”. Otworzyć stronę pobierania?",
   },
   en: {
+    toolbarPos: "Toolbar position",
+    barTop: "At the top",
+    barRight: "On the right",
+    barToRight: "Move the toolbar to the right",
+    barToTop: "Move the toolbar to the top",
     appName: "PDF Editor by Paker", appShort: "PDF Editor",
     open: "Open", openTip: "Open a PDF file (Ctrl+O)", save: "Save", saveTip: "Save (Ctrl+S)", saveAs: "Save as…",
     add: "Add files", addTip: "Append other PDF files or pictures", addMenu: "Add PDF files or pictures…", share: "Share",
