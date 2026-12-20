@@ -73,3 +73,6 @@ Draw new solid, unrotated black rectangles over all information to remove using 
 
 Forms: radio buttons with export values and standard dropdown and multi-select options are supported. Complex display/export choice mappings are referred to Reader rather than silently altered.
 
+### Recovery copies (0.20.10)
+
+Enable recovery in the menu to keep the last completed PDF snapshot locally. Copies are not additionally encrypted, are limited to 8 snapshots, 32 MiB each and 96 MiB total, and are not created for protected documents. Recovery opens a separate unsaved document rather than overwriting the original. Desktop recovery survives app restarts; browser storage can be cleared by the browser. Delete unwanted copies in the recovery menu.
