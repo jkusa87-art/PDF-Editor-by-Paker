@@ -67,3 +67,9 @@ Linux AppImage replaces itself and the .deb package opens in your package instal
 ## Licence
 
 [GNU GPL v3](LICENSE.txt) – free for any use, including companies, schools and public offices. The name and logo are not covered by the licence – see [NOTICE.md](NOTICE.md). Third-party components: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+### Permanent redaction – raster copy (0.20.9)
+Draw new solid, unrotated black rectangles over all information to remove using **Shapes**, then choose **Redact copy** before saving. A separate 200 dpi image-only PDF replaces the masked pixels and copies no source text, forms, links, source metadata, attachments or digital signatures. Save under a new name and check every page before sharing. Ordinary black rectangles are not permanent redaction. Source PDFs protected by passwords or permissions are rejected in this mode.
+
+Forms: radio buttons with export values and standard dropdown and multi-select options are supported. Complex display/export choice mappings are referred to Reader rather than silently altered.
+
