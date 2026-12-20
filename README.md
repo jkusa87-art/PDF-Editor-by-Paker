@@ -47,6 +47,16 @@ albo o płatną subskrypcję, żeby zwyczajnie obrócić stronę. **PDF Editor b
 - ↩️ cofanie i ponawianie każdej zmiany, podgląd strony, 🌗 jasny i ciemny motyw, 14 języków (język systemu, a gdy go brak – angielski; do zmiany w ustawieniach)
 - 📖 przycisk „Otwórz w PDF Reader” (jeśli masz [PDF Reader by Paker](https://github.com/jkusa87-art/PDF-Reader-by-Paker)); formularze i metadane edytowanego pliku zostają zachowane
 
+## Ważne ograniczenia edycji
+
+- Białe i czarne kształty jedynie zasłaniają treść. Dane pod nimi mogą nadal istnieć w PDF-ie. Nie używaj ich do anonimizacji.
+- OCR rozpoznaje tekst na nieobróconych skanach; poprawka jest nanoszona na obraz. Nie gwarantuje identycznego kroju ani pełnego rozpoznania.
+- W trudnych dokumentach część tekstu (np. zagnieżdżone obiekty Form XObject) może być tylko zasłonięta. Podpisy cyfrowe mogą zostać unieważnione przez edycję.
+
+## Testy regresji
+
+Po pobraniu zależności (`bash scripts/fetch-libs.sh`) uruchom `node --test tests/*.test.mjs`. Wydania wymagają przejścia tych testów.
+
 ## Opinie, błędy, pomysły
 
 Program ma w menu **⋮ → Wyślij opinię / zgłoś błąd** – otwiera gotowy formularz na GitHubie:
@@ -81,7 +91,7 @@ Program raz na dobę sprawdza, czy jest nowa wersja, i proponuje aktualizację j
 
 ## Jak to jest zbudowane
 
-- Edycja: tekst (też poprawianie istniejącego), obrazy (przesuwanie, zmiana rozmiaru, usuwanie), zakreślanie/podkreślanie/przekreślanie, pisak, podpis, wypełnianie formularzy, prostokąty i zaczernianie.
+- Edycja: tekst (też poprawianie istniejącego), obrazy (przesuwanie, zmiana rozmiaru, usuwanie), zakreślanie/podkreślanie/przekreślanie, pisak, podpis, wypełnianie formularzy, prostokąty i wizualne zasłanianie treści (nie jest to bezpieczna redakcja danych).
 - `web/` – wspólny interfejs (HTML/JS): [pdf.js](https://github.com/mozilla/pdf.js) (Mozilla, Apache 2.0) pokazuje strony, a [pdf-lib](https://github.com/cantoo-scribe/pdf-lib) (MIT) zmienia dokument; `scripts/fetch-libs.sh` pobiera obie biblioteki
 - `PakerEditor/` – program na Windows, Linuxa i macOS (.NET 8 + [Photino](https://github.com/tryphotino/photino.NET): WebView2 / WebKitGTK / WKWebView)
 - `PakerEditorAndroid/` – aplikacja na Androida (.NET 8 for Android + WebView)
