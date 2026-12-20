@@ -109,3 +109,9 @@ Na macOS program nie jest jeszcze podpisany kontem Apple Developer: przy pierwsz
 ## Standard
 
 Program trzyma się [standardu programów Paker](https://jkusa87-art.github.io/STANDARD.md): instalator, ikona i animacja, 14 języków, motyw, pasek banerowy.
+
+### Trwałe zamazanie – kopia rastrowa (0.20.9)
+W trybie **Kształty** narysuj pełne, czarne, nieobrócone prostokąty na wszystkich danych do usunięcia. Przed zapisaniem zmian wybierz **Trwałe zamazanie**. Eksport tworzy nowy PDF ze zdjęć wszystkich stron (200 dpi), po zastąpieniu pikseli pod maskami; nie kopiuje tekstu, formularzy, odnośników, załączników, źródłowych metadanych ani podpisów cyfrowych. Zapisz kopię pod nową nazwą i sprawdź każdą stronę przed udostępnieniem. Zwykły zapis z prostokątem NIE usuwa danych. Dokumenty zabezpieczone hasłem lub uprawnieniami są w tym trybie odrzucane.
+
+Formularze: obsługa przycisków radio z wartościami eksportowymi oraz list i wielokrotnego wyboru z typowymi wartościami. Pola z różnymi nazwami wyświetlanymi i eksportowymi kierujemy do Reader; nie zmieniamy ich semantyki poprzez dowolny tekst.
+

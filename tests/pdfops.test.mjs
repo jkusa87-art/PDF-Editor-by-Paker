@@ -125,3 +125,49 @@ test('form fields remain independent when merging files or duplicating a page',a
   assert.equal(q.getForm().getTextField('first').getText(),'Before');
   assert.equal(q.getForm().getTextField(f.getName()).getText(),'Copy only');
 });
+
+test('radio button selects export value by widget, including dotted field names',async()=>{
+  const d=await lib.PDFDocument.create(), p=d.addPage([300,400]);
+  const radio=d.getForm().createRadioGroup('survey.answer');
+  radio.addOptionToPage('Yes',p,{x:20,y:200,width:20,height:20});
+  radio.addOptionToPage('No',p,{x:20,y:150,width:20,height:20});
+  radio.select('Yes');
+  const w=radio.acroField.getWidgets()[1], r=w.getRectangle();
+  await edits.applyEdits(d,[{ov:[{t:'ink',fieldName:'survey.answer',fieldOption:w.getOnValue().decodeText(),fieldChecked:true,
+    fieldRect:[r.x,r.y,r.x+r.width,r.y+r.height]}]}],io);
+  const reopened=await lib.PDFDocument.load(await d.save());
+  assert.equal(reopened.getForm().getRadioGroup('survey.answer').getSelected(),'No');
+});
+test('choice and multiselect lists preserve valid values, reject unknown choices',async()=>{
+  const d=await lib.PDFDocument.create(),p=d.addPage([300,400]),f=d.getForm();
+  const combo=f.createDropdown('survey.choice');combo.addOptions(['Kraków','Łódź']);combo.addToPage(p,{x:10,y:280,width:150,height:25});
+  const list=f.createOptionList('survey.list');list.addOptions(['A','B','C']);list.enableMultiselect();list.addToPage(p,{x:10,y:100,width:150,height:70});
+  const ov=(field,fieldValues)=>{const r=field.acroField.getWidgets()[0].getRectangle();return {t:'text',fieldName:field.getName(),fieldValues,fieldRect:[r.x,r.y,r.x+r.width,r.y+r.height]}};
+  await edits.applyEdits(d,[{ov:[ov(combo,['Łódź']),ov(list,['A','C'])]}],io);
+  const out=await lib.PDFDocument.load(await d.save());
+  assert.deepEqual(out.getForm().getDropdown('survey.choice').getSelected(),['Łódź']);
+  assert.deepEqual(out.getForm().getOptionList('survey.list').getSelected(),['A','C']);
+  await assert.rejects(edits.applyEdits(d,[{ov:[ov(combo,['UNKNOWN'])]}],io),/invalid choice/);
+  assert.equal(combo.isEditable(),false);
+});
+test('raster redaction accepts only opaque unrotated black rectangles and masks every boundary pixel',()=>{
+  const r={t:'rect',kind:'rect',fill:true,color:'#000000',x0:10.1,y0:20.9,x1:30.3,y1:40.2};
+  assert.deepEqual(ops.redactionRects([r,{...r,rot:15},{...r,alpha:0.5},{...r,color:'#fff'},{...r,kind:'ellipse'}]),[[10.1,20.9,30.3,40.2]]);
+  const calls=[], ctx={save(){},restore(){},fillRect(...a){calls.push(a)}};
+  ops.maskPixels(ctx,{convertToViewportRectangle:([x,y,X,Y])=>[y,x,Y,X]},ops.redactionRects([r]));
+  assert.deepEqual(calls,[[19,9,23,23]]);assert.equal(ctx.fillStyle,'#000');
+});
+test('raster export rebuilds pages from pixels only and preserves dimensions',async()=>{
+  // 1×1 RGB PNG (black). The renderer is intentionally passed no source PDF objects.
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC','base64');
+  const out=await ops.rasterCopy(2,async i=>({bytes:png,width:i?500:300,height:i?600:400}));
+  const d=await lib.PDFDocument.load(out);
+  assert.deepEqual(d.getPages().map(p=>p.getSize()),[{width:300,height:400},{width:500,height:600}]);
+  for(const p of d.getPages()){
+    assert.equal(p.node.Annots()?.size() ?? 0,0);
+    const x=p.node.Resources().lookup(N('XObject')).entries();
+    assert.equal(x.length,1);assert.equal(String(d.context.lookup(x[0][1]).dict.get(N('Subtype'))),'/Image');
+  }
+  assert.equal(d.catalog.get(N('Names')),undefined);assert.equal(d.catalog.get(N('AcroForm')),undefined);
+  assert.equal(d.getTitle(),undefined);
+});
