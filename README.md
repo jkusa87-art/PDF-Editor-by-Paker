@@ -115,3 +115,6 @@ W trybie **Kształty** narysuj pełne, czarne, nieobrócone prostokąty na wszys
 
 Formularze: obsługa przycisków radio z wartościami eksportowymi oraz list i wielokrotnego wyboru z typowymi wartościami. Pola z różnymi nazwami wyświetlanymi i eksportowymi kierujemy do Reader; nie zmieniamy ich semantyki poprzez dowolny tekst.
 
+### Kopie awaryjne (0.20.10)
+
+Włącz kopie awaryjne w menu, aby zachować ostatnią ukończoną kopię PDF lokalnie. Kopie nie są dodatkowo szyfrowane, obowiązuje limit 8 kopii, 32 MiB na dokument i 96 MiB łącznie; chronione dokumenty są pomijane. Odzyskanie otwiera odrębny niezapisany dokument, nie nadpisuje oryginału. Na komputerze kopie przetrwają restart aplikacji; przeglądarka może usunąć własny magazyn. Niepotrzebne kopie usuń w menu odzyskiwania.
