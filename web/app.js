@@ -1134,7 +1134,7 @@ async function bake(fn) {
     const res = await fn(d);
     if (res === false) return null;
     const bytes = await d.save({ useObjectStreams: true });
-    await replaceWith(bytes);
+    if (!(await replaceWith(bytes))) return null;
     return bytes;
   } catch (e) {
     console.error(e);
