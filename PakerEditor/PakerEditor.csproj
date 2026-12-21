@@ -11,7 +11,7 @@
     <Product>PDF Editor by Paker</Product>
     <Company>Paker</Company>
     <Description>PDF Editor by Paker – darmowy edytor PDF</Description>
-    <Copyright>Copyright © 2026 jkusa87-art – licencja GPL v3</Copyright>
+    <Copyright>Copyright © 2026 PakerSoft (pakersoft.com) – licencja GPL v3</Copyright>
     <ApplicationIcon>pakereditor.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SelfContained>true</SelfContained>

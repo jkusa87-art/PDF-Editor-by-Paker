@@ -34,7 +34,7 @@ Priority: optional
 Architecture: amd64
 Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libnotify4
 Installed-Size: $SIZE
-Maintainer: Jacek Kusa <j.kusa87@gmail.com>
+Maintainer: PakerSoft <j.kusa87@gmail.com>
 Homepage: https://github.com/jkusa87-art/PDF-Editor-by-Paker
 Description: PDF Editor by Paker - free PDF page editor
  Rotates, deletes and reorders pages, merges and splits PDF files,
