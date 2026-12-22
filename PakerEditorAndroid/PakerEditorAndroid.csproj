@@ -11,8 +11,8 @@
     <ApplicationId>io.github.jkusa87art.pakereditor</ApplicationId>
     <ApplicationTitle>PDF Editor by Paker</ApplicationTitle>
     <!-- wersja: w GitHub Actions ustawiana z tagu (np. v1.0.0 -> 1.0.0 / 10000) -->
-    <ApplicationDisplayVersion>0.20.14</ApplicationDisplayVersion>
-    <ApplicationVersion>02014</ApplicationVersion>
+    <ApplicationDisplayVersion>0.20.15</ApplicationDisplayVersion>
+    <ApplicationVersion>02015</ApplicationVersion>
     <UpdateRepo Condition="'$(UpdateRepo)' == ''">jkusa87-art/PDF-Editor-by-Paker</UpdateRepo>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
