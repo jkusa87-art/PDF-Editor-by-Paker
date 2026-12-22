@@ -42,7 +42,7 @@ internal sealed class EditorWindow
     public EditorWindow(List<string> startFiles)
     {
         _startFiles = startFiles;
-        _server = new LocalServer(Path.Combine(AppContext.BaseDirectory, "web"));
+        _server = new LocalServer(Path.Combine(AppContext.BaseDirectory, "web"), _prefs);
         var size = AppSettings.WindowSize;
 
         _win = new PhotinoWindow()
@@ -84,6 +84,7 @@ internal sealed class EditorWindow
         return false;
     }
 
+    private readonly WebPrefs _prefs = new(Path.Combine(AppSettings.Dir, "interface.json"));
     private readonly RecoveryFiles _recovery = new(Path.Combine(AppSettings.Dir, "Recovery"));
 
     private void RecoveryMessage(JsonObject m, string cmd)
@@ -132,6 +133,7 @@ internal sealed class EditorWindow
         {
             switch (cmd)
             {
+                case "pref": _prefs.Set((string?)m["key"] ?? "", (string?)m["value"]); break;
                 case "recoveryEnabled":
                 case "recoverySetEnabled":
                 case "recoveryList":
