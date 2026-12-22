@@ -51,11 +51,7 @@ account or a paid subscription just to rotate a page. **PDF Editor by Paker** do
 
 ## Feedback, bugs, ideas
 
-Use **⋮ → Send feedback / report a bug** in the program, or:
-[feedback](https://github.com/jkusa87-art/PDF-Editor-by-Paker/issues/new?template=1-opinia.yml) ·
-[bug report](https://github.com/jkusa87-art/PDF-Editor-by-Paker/issues/new?template=2-blad.yml) ·
-[feature request](https://github.com/jkusa87-art/PDF-Editor-by-Paker/issues/new?template=3-pomysl.yml) ·
-[discussions](https://github.com/jkusa87-art/PDF-Editor-by-Paker/discussions).
+Use **⋮ → Send feedback / report a bug** in the program, open the [PakerSoft Feedback Center](https://pakersoft.com/feedback/index.html#app=pdf-editor&lang=en) or write to pakersoft@gmail.com.
 If you find the program useful, please leave a ⭐ on GitHub.
 
 ## Updates
