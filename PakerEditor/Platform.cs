@@ -156,6 +156,9 @@ internal static class AppSettings
         Store(o);
     }
 
+    public static string GetString(string key, string def) => (string?)Load()[key] ?? def;
+    public static void SetString(string key, string value) { var o = Load(); o[key] = value; Store(o); }
+
     public static string LastFolder
     {
         get

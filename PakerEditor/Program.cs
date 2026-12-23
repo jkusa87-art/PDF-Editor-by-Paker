@@ -22,6 +22,7 @@ internal static class Program
             if (f.StartsWith("file://", StringComparison.OrdinalIgnoreCase)) f = new Uri(f).LocalPath;
             return Path.GetFullPath(f);
         }).ToList();
+        PakerFolder.Init("Edytor PDF", "PDF Editor", k => AppSettings.GetString(k, ""), AppSettings.SetString);
         new EditorWindow(files).Run();
     }
 }
@@ -154,6 +155,7 @@ internal sealed class EditorWindow
                 case "reader": OpenInReader(m); break;
                 case "title": _win.SetTitle((string?)m["title"] ?? "PDF Editor by Paker"); break;
                 case "dirty": _dirty = (bool?)m["value"] ?? false; break;
+                case "pakerFolder": _ = SaveFolder(m); break;
                 case "link": Platform.OpenUrl((string)m["url"]!); break;
                 case "closeConfirmed": _closeConfirmed = true; _win.Close(); break;
             }
@@ -259,6 +261,25 @@ internal sealed class EditorWindow
         return ms.ToArray();
     }
 
+    /// <summary>Folder zapisu z okna ustawień: odczyt, zmiana, powrót do domyślnego i otwarcie.</summary>
+    private async Task SaveFolder(JsonObject m)
+    {
+        string act = (string?)m["act"] ?? "";
+        try
+        {
+            if (act == "pick")
+            {
+                var d = (await _win.ShowOpenFolderAsync(Lang.T("Folder zapisu", "Save folder"), PakerFolder.Ready(), false))?.FirstOrDefault();
+                if (!string.IsNullOrEmpty(d)) PakerFolder.Choose(d);
+            }
+            else if (act == "reset") PakerFolder.Choose("");
+            else if (act == "open") Platform.OpenFolder(PakerFolder.Ready());
+        }
+        catch (Exception ex) { _win.Invoke(() => Error(ex.Message)); }
+        string dir = PakerFolder.Current; bool standard = PakerFolder.IsStandard; int id = (int?)m["id"] ?? 0;
+        _win.Invoke(() => Send(new JsonObject { ["event"] = "pakerFolder", ["id"] = id, ["dir"] = dir, ["standard"] = standard }));
+    }
+
     private async Task Save(JsonObject m)
     {
         byte[] data = TakeBlob(m);
@@ -269,7 +290,7 @@ internal sealed class EditorWindow
         if (copy && !string.IsNullOrEmpty(path)) path = Path.Combine(Path.GetDirectoryName(path)!, name);
         if (saveAs || string.IsNullOrEmpty(path))
         {
-            string dir = !string.IsNullOrEmpty(path) ? Path.GetDirectoryName(path)! : AppSettings.LastFolder;
+            string dir = !string.IsNullOrEmpty(path) ? Path.GetDirectoryName(path)! : PakerFolder.Ready();
             string suggested = Path.Combine(dir, copy ? name : (string.IsNullOrEmpty(path) ? name : Path.GetFileName(path)));
             path = await _win.ShowSaveFileAsync(Lang.T("Zapisz plik PDF", "Save PDF file"), suggested,
                 new[] { (Lang.T("Pliki PDF", "PDF files"), new[] { "*.pdf" }) });
@@ -287,7 +308,6 @@ internal sealed class EditorWindow
             string tmp = final + ".paker-tmp";
             await File.WriteAllBytesAsync(tmp, data);
             File.Move(tmp, final, overwrite: true);
-            AppSettings.LastFolder = Path.GetDirectoryName(final) ?? AppSettings.LastFolder;
             Recent.Add(final);
             _win.Invoke(() =>
             {
@@ -313,7 +333,7 @@ internal sealed class EditorWindow
             if (!_blobs.Remove(id, out var ms)) continue;
             items.Add((Path.GetFileName((string?)f["name"] ?? "plik"), ms.ToArray()));
         }
-        var dirs = await _win.ShowOpenFolderAsync(Lang.T("Wybierz folder, w którym zapisać pliki", "Choose a folder for the files"), AppSettings.LastFolder, false);
+        var dirs = await _win.ShowOpenFolderAsync(Lang.T("Wybierz folder, w którym zapisać pliki", "Choose a folder for the files"), PakerFolder.Ready(), false);
         string? dir = dirs?.FirstOrDefault();
         if (string.IsNullOrEmpty(dir))
         {
@@ -327,7 +347,6 @@ internal sealed class EditorWindow
                 string target = UniquePath(Path.Combine(dir, name));
                 await File.WriteAllBytesAsync(target, data);
             }
-            AppSettings.LastFolder = dir;
             _win.Invoke(() => Send(new JsonObject { ["event"] = "savedFiles", ["count"] = items.Count, ["folder"] = dir }));
             Platform.OpenFolder(dir);
         }
