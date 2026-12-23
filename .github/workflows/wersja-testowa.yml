@@ -194,9 +194,6 @@ jobs:
   macos:
     needs: qa
     runs-on: macos-latest
-    strategy:
-      matrix:
-        arch: [arm64, x64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -216,10 +213,10 @@ jobs:
         run: bash scripts/fetch-libs.sh
 
       - name: Program i obraz .dmg
-        run: bash packaging/macos/build-macos.sh "$VERSION" ${{ matrix.arch }}
+        run: for a in arm64 x64; do bash packaging/macos/build-macos.sh "$VERSION" $a; done
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PDFEditor-macOS-${{ matrix.arch }}-test-${{ env.VERSION }}
+          name: PDFEditor-macOS-test-${{ env.VERSION }}
           path: dist-macos/*.dmg
           retention-days: 14

@@ -273,10 +273,7 @@ jobs:
 
   macos:
     needs: qa
-    runs-on: macos-latest
-    strategy:
-      matrix:
-        arch: [arm64, x64]
+    runs-on: macos-latest # oba obrazy na jednej maszynie: drugiej GitHub często nie przydziela na czas
     steps:
       - uses: actions/checkout@v4
       - name: Znacznik wydania
@@ -298,14 +295,14 @@ jobs:
       - name: Program i obraz .dmg
         run: |
           bash scripts/fetch-libs.sh
-          bash packaging/macos/build-macos.sh "${TAG#v}" ${{ matrix.arch }}
+          for a in arm64 x64; do bash packaging/macos/build-macos.sh "${TAG#v}" $a; done
           cd dist-macos
-          if [ "${{ matrix.arch }}" = arm64 ]; then cp PDFEditor-*-AppleSilicon.dmg PDFEditor-macOS-AppleSilicon.dmg; else cp PDFEditor-*-Intel.dmg PDFEditor-macOS-Intel.dmg; fi
+          cp PDFEditor-*-AppleSilicon.dmg PDFEditor-macOS-AppleSilicon.dmg; cp PDFEditor-*-Intel.dmg PDFEditor-macOS-Intel.dmg
 
       - name: Przekazanie obrazu macOS
         uses: actions/upload-artifact@v4
         with:
-          name: delivery-macos-${{ matrix.arch }}
+          name: delivery-macos
           if-no-files-found: error
           path: dist-macos/PDFEditor-macOS-*.dmg
 
