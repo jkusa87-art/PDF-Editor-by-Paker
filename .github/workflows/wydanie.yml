@@ -312,7 +312,7 @@ jobs:
     if: >-
       always() && (github.event_name == 'push' && startsWith(github.ref_name, 'wydaj-v')) &&
       needs.windows.result == 'success' && needs.android.result == 'success' && needs.linux.result == 'success' &&
-      (needs.macos.result == 'success' || needs.macos.result == 'cancelled' || needs.macos.result == 'failure')
+      needs.macos.result != 'skipped'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -323,7 +323,7 @@ jobs:
           pattern: delivery-*
           path: packages
       - name: Pliki Apple z poprzedniej wersji
-        if: needs.macos.result == 'cancelled' || needs.macos.result == 'failure'
+        if: needs.macos.result != 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
