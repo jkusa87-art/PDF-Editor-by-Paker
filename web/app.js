@@ -5,6 +5,7 @@ import { host } from "./bridge.js";
 import * as ops from "./pdfops.js";
 import * as eops from "./editops.js";
 import * as edit from "./edit.js";
+import { initTools } from "./tools.js";
 import { createRecoveryStore, createNativeRecoveryStore, newRecoveryId, recoveryName, recoveryUI } from "./recovery.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("./lib/pdfjs/pdf.worker.min.mjs", import.meta.url).href;
@@ -993,6 +994,7 @@ function doAction(act) {
     case "compress": compressDialog(); break;
     case "redact": redactDialog(); break;
     case "password": passwordDialog(); break;
+    case "tools": toolsDialog(); break;
   }
 }
 for (const b of document.querySelectorAll("#tools .tool")) b.addEventListener("click", () => doAction(b.dataset.act));
@@ -1254,6 +1256,32 @@ async function bake(fn) {
     return null;
   } finally { busy(false); }
 }
+
+// ── więcej narzędzi ──
+const toolsDialog = initTools({
+  pages: () => pages, lang: getLang, toast, busy, progress, bake, deletePages, baseName, OPS: pdfjsLib.OPS,
+  selected: () => new Set(selPages().map(p => pages.indexOf(p))),
+  hasOverlays: () => pages.some(p => p.ov?.length),
+  renderPage: renderPageCanvas, editIO: () => edit.editIO(), textPng: watermarkPng,
+  setPages(list) { pushUndo(); pages = list; render(); },
+  /** Zastępuje dokument nowym, złożonym przez fn (np. kilka stron na kartce). */
+  async replaceBuilt(fn) {
+    const d = await buildDoc();
+    if (meta) ops.applyMeta(d, meta);
+    const out = await fn(d);
+    return replaceWith(await out.save({ useObjectStreams: true }));
+  },
+  /** Otwiera złożony dokument do odczytu; fn zwraca pliki do zapisania. */
+  async openBuilt(fn, prepare) {
+    const d = await buildDoc();
+    prepare?.(d);
+    const task = pdfjsLib.getDocument({ data: await d.save({ useObjectStreams: true }), cMapUrl: BASE + "cmaps/", cMapPacked: true,
+      standardFontDataUrl: BASE + "standard_fonts/", wasmUrl: BASE + "wasm/", iccUrl: BASE + "iccs/", isEvalSupported: false, isOffscreenCanvasSupported: false });
+    let files;
+    try { files = await fn(await task.promise); } finally { await task.destroy().catch(() => {}); }
+    if (Array.isArray(files)) await saveFiles(files);
+  },
+});
 
 // ── numery stron ──
 function drawNumPreview() {

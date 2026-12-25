@@ -106,6 +106,7 @@
   <button class="tool" data-act="redact" data-t="redactTip"><svg><use href="#i-lock"/></svg><span data-l="redactShort"></span></button>
   <button class="tool" data-act="compress" data-t="compressTip"><svg><use href="#i-compress"/></svg><span data-l="compressShort"></span></button>
   <button class="tool" data-act="password" data-t="passwordTip"><svg><use href="#i-lock"/></svg><span data-l="passwordShort"></span><i id="lockDot" hidden></i></button>
+  <button class="tool" data-act="tools" data-t="xMoreTip"><svg><use href="#i-plus"/></svg><span data-l="xMore"></span></button>
   <span class="sep" id="barPosSep"></span>
   <button id="btnBarPos" class="tool" data-t="barToRight"><svg><use href="#i-dock-right"/></svg></button>
 </nav>
@@ -309,6 +310,15 @@
     <p id="choiceField"></p>
     <label class="field"><span data-l="formChoiceHint"></span><select id="choiceValues"></select></label>
     <div class="buttons"><button value="cancel" data-l="cancel"></button><button value="ok" class="primary" data-l="apply"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgTools" class="dlg wide">
+  <form method="dialog">
+    <h3 id="toolsTitle"></h3>
+    <p id="toolsText" class="muted small"></p>
+    <div id="toolsBody"></div>
+    <div class="buttons"><button type="button" id="toolsBack" data-l="xBack"></button><button value="cancel" formnovalidate data-l="cancel"></button><button value="ok" id="toolsOk" class="primary" data-l="apply"></button></div>
   </form>
 </dialog>
 

@@ -248,7 +248,10 @@ const T = {
   },
 };
 
+import { TOOLS } from "./i18n-tools.js";
 CODES.forEach((c, i) => { T[c] = Object.fromEntries(Object.entries(MORE).map(([k, v]) => [k, v[i]])); });
+
+for (const c of Object.keys(TOOLS)) Object.assign(T[c], TOOLS[c]);
 
 let lang = "pl";
 
