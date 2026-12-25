@@ -18,6 +18,7 @@ using Uri = Android.Net.Uri;
 
 namespace PakerEditor.Droid;
 
+[IntentFilter(new[] { Intent.ActionMain }, Categories = new[] { Intent.CategoryLeanbackLauncher })] // kafelek na Android TV
 [Activity(Label = "@string/app_name", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask,
     Theme = "@style/EditorTheme",
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |

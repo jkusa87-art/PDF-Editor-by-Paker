@@ -734,7 +734,7 @@ const editor = edit.initEdit({
   changed: () => render(),
 });
 function applyView() {
-  body.classList.toggle("pageview", settings.view !== "grid");
+  body.classList.toggle("pageview", settings.view !== "grid"); $("gridWrap").toggleAttribute("data-strona", settings.view !== "grid");
   const pv = isPageView();
   $("btnView").querySelector("use").setAttribute("href", pv ? "#i-select" : "#i-view-page");
   $("btnView").dataset.t = pv ? "viewGridTip" : "viewPageTip";
