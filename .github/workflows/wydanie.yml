@@ -31,6 +31,11 @@ jobs:
       - run: bash scripts/fetch-libs.sh
       - run: node --test tests/*.test.mjs
       - run: python3 -m unittest discover -s tests -p "test_*.py"
+      - name: Przyciski okienek widoczne w każdym rozmiarze
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+          python3 tests/dialog-buttons.py
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -120,9 +125,9 @@ jobs:
             echo
           } > release-body.md
           {
-            echo "Wydanie techniczne: ściśle rosnący versionCode APK oraz kontrola plików pobranych z wydania roboczego."
+            echo "Przyciski w okienkach (m.in. dzielenie pliku, numerowanie stron, znak wodny, podpis) są zawsze widoczne, także nad otwartą klawiaturą i na telefonie trzymanym bokiem."
             echo
-            echo "Maintenance release: strictly increasing APK versionCode and verification of files re-downloaded from the draft release."
+            echo "Dialog buttons (splitting, page numbers, watermark, signature and more) always stay visible, also above the on-screen keyboard and in landscape on a phone."
             echo
           } >> release-body.md
 
