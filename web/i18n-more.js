@@ -1,6 +1,8 @@
 // Tłumaczenia poza pl/en; kolejność w tablicach jak w CODES.
 export const CODES = ["de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh"];
 export const MORE = {
+  howTo: ["So funktioniert es", "Comment ça marche", "Cómo funciona", "Come funziona", "Como funciona", "Zo werkt het", "Jak to funguje", "Ako to funguje", "Як це працює", "Как это работает", "Nasıl çalışır", "使用方法"],
+  howToNet: ["Für die Anleitung wird eine Internetverbindung benötigt.", "Une connexion Internet est nécessaire pour voir le guide.", "Necesitas conexión a Internet para ver la guía.", "Per vedere la guida serve una connessione a Internet.", "É preciso internet para ver o guia.", "Voor de uitleg is een internetverbinding nodig.", "K zobrazení návodu je potřeba internet.", "Na zobrazenie návodu je potrebný internet.", "Для перегляду інструкції потрібен інтернет.", "Для просмотра инструкции нужен интернет.", "Kılavuzu görmek için internet gerekir.", "查看指南需要联网。"],
   appShort: ["PDF-Editor", "Éditeur PDF", "Editor de PDF", "Editor PDF", "Editor de PDF", "PDF-editor", "Editor PDF", "Editor PDF", "Редактор PDF", "Редактор PDF", "PDF Düzenleyici", "PDF 编辑器"],
   appName: ["PDF-Editor by Paker", "Éditeur PDF by Paker", "Editor de PDF by Paker", "Editor PDF by Paker", "Editor de PDF by Paker", "PDF-editor by Paker", "Editor PDF by Paker", "Editor PDF by Paker", "Редактор PDF by Paker", "Редактор PDF by Paker", "PDF Düzenleyici by Paker", "PDF 编辑器 by Paker"],
   open: ["Öffnen", "Ouvrir", "Abrir", "Apri", "Abrir", "Openen", "Otevřít", "Otvoriť", "Відкрити", "Открыть", "Aç", "打开"],

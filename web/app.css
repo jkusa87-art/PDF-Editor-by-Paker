@@ -640,3 +640,8 @@ body.no-doc #toolbar #docTitle { display: none; }
 #toolsBack { margin-inline-end: auto; }
 @media (max-width: 420px) { .xgrid { grid-template-columns: 1fr 1fr; } .xtool { padding: 6px 8px; font-size: 13px; gap: 7px; } }
 @media (max-height: 420px) { .xgrid { grid-template-columns: repeat(4, 1fr); gap: 6px; } .xtool { min-height: 42px; font-size: 12.5px; padding: 4px 8px; } }
+
+/* instrukcja „Jak to działa” */
+dialog.guide[open]{display:flex;flex-direction:column;gap:6px;width:min(960px,calc(100vw - 24px));max-width:none;height:min(700px,calc(100dvh - 24px));max-height:none;padding:10px 12px;box-sizing:border-box}
+.guide-head{display:flex;align-items:center;justify-content:space-between;flex:none}.guide-head h3{margin:0}
+dialog.guide iframe{flex:1;min-height:0;width:100%;border:0}
