@@ -109,6 +109,7 @@ account or a paid subscription just to rotate a page. **PDF Editor by Paker** do
 - 🧩 **merge files** – add more PDFs and pictures and arrange the pages as you like
 - ✂️ **split** – every page, every N pages, or by ranges (e.g. 1-3, 5, 8-10)
 - 🖼️ **pictures → PDF** (JPG, PNG and more) and **PDF → JPG / PNG**
+- 🧰 **more tools**: crop, page size, several pages per sheet, booklet, header and footer, grayscale, locking forms, removing blank pages, changing the order, saving text only and extracting images
 - 🔢 **page numbers** and 💧 **watermark** (accented letters supported)
 - 🗜️ **reduce file size** (recompresses images)
 - 🔒 **password** – add (AES-256) or remove; edit document properties (title, author)

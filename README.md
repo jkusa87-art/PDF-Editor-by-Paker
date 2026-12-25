@@ -107,6 +107,7 @@ albo o płatną subskrypcję, żeby zwyczajnie obrócić stronę. **PDF Editor b
 - 🧩 **łączenie plików** – dodaj kolejne PDF-y i zdjęcia, ułóż strony jak chcesz
 - ✂️ **dzielenie** – co stronę, co N stron albo według zakresów (np. 1-3, 5, 8-10)
 - 🖼️ **zdjęcia → PDF** (JPG, PNG i inne) oraz **PDF → JPG / PNG**
+- 🧰 **więcej narzędzi**: przycinanie, rozmiar kartki, kilka stron na kartce, broszura, nagłówek i stopka, odcienie szarości, zablokowanie formularza, usuwanie pustych stron, zmiana kolejności, zapis samego tekstu i wyjmowanie obrazów
 - 🔢 **numery stron** i 💧 **znak wodny** (z polskimi znakami)
 - 🗜️ **zmniejszanie rozmiaru** pliku (przekompresowanie obrazów)
 - 🔒 **hasło** – dodaj (AES-256) albo zdejmij; edycja właściwości dokumentu (tytuł, autor)
