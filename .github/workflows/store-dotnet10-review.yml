@@ -1,0 +1,72 @@
+{
+  "name": "PDF Editor Store .NET 10 packaging review (no publication)",
+  "on": {
+    "push": {
+      "branches": [
+        "store-dotnet10-review-20261227"
+      ],
+      "paths": [
+        ".github/workflows/store-dotnet10-review.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "review": {
+      "if": "github.repository == 'jkusa87-art/PDF-Editor-by-Paker' && github.ref == 'refs/heads/store-dotnet10-review-20261227'",
+      "runs-on": "windows-latest",
+      "timeout-minutes": 25,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/setup-dotnet@v4",
+          "with": {
+            "dotnet-version": "10.0.405"
+          }
+        },
+        {
+          "uses": "actions/setup-node@v4",
+          "with": {
+            "node-version": "22"
+          }
+        },
+        {
+          "name": "Verify existing official release bytes and reuse exact web libraries (no new floating npm versions)",
+          "shell": "pwsh",
+          "run": "$ErrorActionPreference='Stop'\n$root=Join-Path $env:RUNNER_TEMP 'pdfeditor-store-review'\nNew-Item -ItemType Directory -Force $root | Out-Null\n$original=Join-Path $root 'original.msix'\nInvoke-WebRequest -Uri 'https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.21.4/PDFEditor-0.21.4-Store-PakerSoft.msix' -OutFile $original -TimeoutSec 120\nif((Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash -ine '08db477a983c282507df4feeb3521bee980d94bae4cc61f1cca0500496cd90d3'){throw 'Original package SHA256 mismatch'}\nAdd-Type -AssemblyName System.IO.Compression.FileSystem\n$z=[IO.Compression.ZipFile]::OpenRead($original)\ntry{\n $base=[IO.Path]::GetFullPath((Join-Path $PWD 'web\\lib'))\n if(Test-Path -LiteralPath $base){throw 'Unexpected pre-existing library directory; do not overwrite'}\n New-Item -ItemType Directory -Path $base | Out-Null\n $entries=@($z.Entries|Where-Object{$_.FullName.StartsWith('web/lib/',[StringComparison]::Ordinal) -and $_.Name})\n if($entries.Count -lt 10){throw 'Library entries missing'}\n foreach($entry in $entries){\n  $relative=$entry.FullName.Substring(8)\n  if($relative -match '(^|/)\\.\\.(/|$)|\\\\|:'){throw 'Unsafe library path'}\n  $out=[IO.Path]::GetFullPath((Join-Path $base $relative))\n  if(!$out.StartsWith($base+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Library path escapes destination'}\n  New-Item -ItemType Directory -Force (Split-Path -Parent $out)|Out-Null\n  [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$out,$false)\n }\n Write-Host \"Verified original web library entries: $($entries.Count)\"\n}finally{$z.Dispose()}"
+        },
+        {
+          "name": "PDF regression tests using exact web dependencies",
+          "shell": "bash",
+          "run": "set -euo pipefail\nnode --test tests/*.test.mjs\npython -m unittest discover -s tests -p 'test_*.py'"
+        },
+        {
+          "name": "Compile isolated .NET 10 candidate and include application licence and source notices",
+          "shell": "pwsh",
+          "run": "$ErrorActionPreference='Stop'\nif((dotnet --version).Trim() -ne '10.0.405'){throw 'Unexpected .NET SDK'}\n$root=Join-Path $env:RUNNER_TEMP 'pdfeditor-store-review'\n$layout=Join-Path $root 'layout'\n$packages=Join-Path $root 'nuget'\nNew-Item -ItemType Directory -Force $layout,$packages|Out-Null\n$env:NUGET_PACKAGES=$packages\ndotnet restore PakerEditor/PakerEditor.csproj -r win-x64 --packages $packages -p:TargetFramework=net10.0 -p:RuntimeFrameworkVersion=10.0.16 -p:SelfContained=true -p:PublishReadyToRun=true -p:PublishSingleFile=false\nif($LASTEXITCODE -ne 0){throw 'Restore failed'}\ndotnet publish PakerEditor/PakerEditor.csproj -c Release -r win-x64 --self-contained true --no-restore -o $layout -p:TargetFramework=net10.0 -p:RuntimeFrameworkVersion=10.0.16 -p:RestorePackagesPath=$packages -p:PublishReadyToRun=true -p:PublishSingleFile=false -p:Version=0.21.4\nif($LASTEXITCODE -ne 0){throw 'Publish failed'}\n$deps=Get-Content (Join-Path $layout 'PakerEditor.deps.json') -Raw|ConvertFrom-Json\n$names=@($deps.libraries.PSObject.Properties.Name)\n$runtime=@($names|Where-Object{$_ -like 'runtimepack.*'})\nif($runtime.Count -ne 1 -or $runtime[0] -ne 'runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.16'){throw 'Unexpected runtime pack'}\nforeach($id in @('Photino.NET/4.0.16','Photino.Native/4.0.22')){if($names -notcontains $id){throw \"Unexpected dependency version: $id\"}}\nCopy-Item -LiteralPath 'LICENSE.txt','NOTICE.md','THIRD-PARTY-NOTICES.txt' -Destination $layout -Force\n@('PDF Editor by Paker 0.21.4 - review build, GNU GPLv3; see LICENSE.txt.',\"Source and build scripts: https://github.com/jkusa87-art/PDF-Editor-by-Paker/tree/$env:GITHUB_SHA\",\"Source archive: https://github.com/jkusa87-art/PDF-Editor-by-Paker/archive/$env:GITHUB_SHA.zip\",'Source link identifies the review build; redistribution and corresponding-source sufficiency remain subject to review.','Exact existing web dependencies were copied from the verified original v0.21.4 MSIX.','This is a non-production build, not a licence clearance or certification.')|Set-Content -LiteralPath (Join-Path $layout 'CORRESPONDING-SOURCE.txt') -Encoding UTF8\n$legal=Join-Path $layout 'licenses\\Microsoft.NETCore.App.Runtime.win-x64'\nNew-Item -ItemType Directory -Force $legal|Out-Null\n$pack=Join-Path $packages 'microsoft.netcore.app.runtime.win-x64\\10.0.16'\nforeach($f in @('LICENSE.TXT','THIRD-PARTY-NOTICES.TXT')){\n $src=Join-Path $pack $f\n if(!(Test-Path -LiteralPath $src -PathType Leaf)){throw \"Missing exact runtime notice: $f\"}\n Copy-Item -LiteralPath $src -Destination (Join-Path $legal $f)\n}\nGet-ChildItem -LiteralPath $layout -Filter *.pdb -Recurse|Remove-Item\nCopy-Item -Recurse msix\\Assets (Join-Path $layout 'Assets')\n(Get-Content msix\\AppxManifest.xml -Raw).Replace('__VERSION__','0.21.4.0')|Set-Content -Encoding UTF8 (Join-Path $layout 'AppxManifest.xml')\n$m=[xml](Get-Content (Join-Path $layout 'AppxManifest.xml') -Raw)\nif($m.Package.Identity.Name -ne 'JacekKusa.PDFEditorbyPaker' -or $m.Package.Identity.Publisher -ne 'CN=40E89852-A1EC-4C78-9613-D5CF88CF9602' -or $m.Package.Properties.PublisherDisplayName -ne 'PakerSoft.com' -or $m.Package.Identity.Version -ne '0.21.4.0' -or $m.Package.Identity.ProcessorArchitecture -ne 'x64'){throw 'Unexpected identity'}\nif(@($m.Package.Resources.Resource).Count -ne 2){throw 'Unexpected package locales'}\n$kit=Get-ChildItem 'C:\\Program Files (x86)\\Windows Kits\\10\\bin\\*\\x64\\makeappx.exe'|Sort-Object FullName|Select-Object -Last 1\nif(!$kit){throw 'MakeAppx unavailable'}\n$mp=Join-Path $kit.DirectoryName 'makepri.exe'\n& $mp createconfig /cf (Join-Path $root 'priconfig.xml') /dq pl-PL /o\nif($LASTEXITCODE -ne 0){throw 'MakePri config failed'}\n& $mp new /pr $layout /cf (Join-Path $root 'priconfig.xml') /mn (Join-Path $layout 'AppxManifest.xml') /of (Join-Path $layout 'resources.pri') /o\nif($LASTEXITCODE -ne 0){throw 'MakePri failed'}\n& $kit.FullName pack /d $layout /p (Join-Path $root 'PDFEditor-review.msix')\nif($LASTEXITCODE -ne 0){throw 'MakeAppx failed'}"
+        },
+        {
+          "name": "Check integrity and application legal files; report unresolved Windows runtime licensing",
+          "shell": "python",
+          "run": "import os,pathlib,zipfile,hashlib,json,xml.etree.ElementTree as ET\nroot=pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"pdfeditor-store-review\"\np=root/\"PDFEditor-review.msix\"\nwith zipfile.ZipFile(p) as z:\n    names=[x.filename for x in z.infolist() if not x.is_dir()]\n    assert len(names)==len(set(n.casefold() for n in names))\n    assert z.testzip() is None\n    assert \"AppxSignature.p7x\" not in names\n    for f in [\"LICENSE.txt\",\"NOTICE.md\",\"THIRD-PARTY-NOTICES.txt\",\"CORRESPONDING-SOURCE.txt\",\"licenses/Microsoft.NETCore.App.Runtime.win-x64/LICENSE.TXT\",\"licenses/Microsoft.NETCore.App.Runtime.win-x64/THIRD-PARTY-NOTICES.TXT\"]:\n        assert f in names and len(z.read(f))>100,f\n    assert b\"GNU GENERAL PUBLIC LICENSE\" in z.read(\"LICENSE.txt\")\n    manifest=ET.fromstring(z.read(\"AppxManifest.xml\"))\n    assert manifest.find(\"{*}Identity\").attrib[\"Version\"]==\"0.21.4.0\"\n    assert manifest.find(\"{*}Properties/{*}PublisherDisplayName\").text==\"PakerSoft.com\"\n    assert {x.attrib[\"Language\"] for x in manifest.findall(\"{*}Resources/{*}Resource\")}=={\"pl-PL\",\"en-US\"}\n    deps=json.loads(z.read(\"PakerEditor.deps.json\"))\n    assert sorted(k for k in deps[\"libraries\"] if k.startswith(\"runtimepack.\"))==[\"runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.16\"]\n    with zipfile.ZipFile(root/\"original.msix\") as old:\n        libs=[n for n in old.namelist() if n.startswith(\"web/lib/\") and not n.endswith(\"/\")]\n        assert libs and all(n in names and hashlib.sha256(z.read(n)).digest()==hashlib.sha256(old.read(n)).digest() for n in libs)\n    report={\"sourceCommit\":os.environ[\"GITHUB_SHA\"],\"reviewPackageSHA256\":hashlib.sha256(p.read_bytes()).hexdigest(),\"entries\":len(names),\"identicalWebLibFiles\":len(libs),\"appLicenceIncluded\":True,\"runtime\":\"10.0.16\",\"restrictedWindowsRuntimeBinaries\":[n for n in names if pathlib.PurePosixPath(n).name in {\"coreclr.dll\",\"Microsoft.DiaSymReader.Native.amd64.dll\"}],\"licenceClearance\":False,\"installationVerified\":False,\"publication\":False,\"hold\":[\"Windows runtime redistribution and GPL compatibility\",\"apphost and Photino legal file provenance\",\"complete corresponding source\",\"real Windows install and launch\",\"actual current listing images\",\"first submission via Partner Center\"]}\n(root/\"review-report.json\").write_text(json.dumps(report,indent=2),encoding=\"utf-8\")\nprint(json.dumps(report,indent=2))"
+        },
+        {
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pdfeditor-store-review-report-only",
+            "path": "${{ runner.temp }}/pdfeditor-store-review/review-report.json",
+            "if-no-files-found": "error",
+            "retention-days": 7
+          }
+        }
+      ]
+    }
+  }
+}
