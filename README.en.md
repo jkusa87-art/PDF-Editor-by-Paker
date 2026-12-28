@@ -25,6 +25,7 @@ Always the latest version. Free, no account needed.
 | System | File |
 |---|---|
 | **Windows 10 and 11** | [`PDFEditor-Windows.exe`](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Windows.exe) |
+| **Windows 7, 8.1 and 32-bit computers (test version)** | [`PDFEditor-Windows7.exe`](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Windows7.exe) |
 | **Android** | [`PDFEditor-Android.apk`](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Android.apk) |
 | **Linux** | [`PDFEditor-Linux.AppImage`](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Linux.AppImage) |
 | **macOS** | [`PDFEditor-macOS-AppleSilicon.dmg`](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-macOS-AppleSilicon.dmg) |

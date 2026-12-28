@@ -103,6 +103,28 @@ jobs:
           if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
           & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=${{ env.VERSION }} /DSRCDIR=..\publish installer\pakereditor.nsi
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      # Osobne wydanie 32-bitowe dla starszych Windows: .NET 6 i okno Electron 22. Wersja testowa: maszyny z Windows 7 tu nie ma.
+      - name: Wydanie dla starszych Windows
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          npm_config_arch: ia32
+        run: |
+          dotnet publish PakerEditor/PakerEditor.csproj -c Release -r win-x86 -o publish7 -p:Win7=true -p:Version=$env:VERSION -p:UpdateRepo=${{ github.repository }}
+          if ($LASTEXITCODE -ne 0) { throw 'publish' }
+          New-Item -ItemType Directory -Force e22 | Out-Null
+          Push-Location e22; npm init -y | Out-Null; npm install --no-audit --no-fund electron@22.3.27; Pop-Location
+          Copy-Item -Recurse e22\node_modules\electron\dist publish7\okno
+          Rename-Item publish7\okno\electron.exe PakerOkno.exe
+          Remove-Item publish7\okno\resources\default_app.asar
+          Copy-Item -Recurse okno publish7\okno\resources\app
+          Get-ChildItem publish7 -Filter *.pdb -Recurse | Remove-Item
+          node tests/win7-pliki.cjs publish7
+          if ($LASTEXITCODE -ne 0) { throw 'pliki' }
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=$env:VERSION /DLEGACY /DSRCDIR=..\publish7 installer\pakereditor.nsi
+          if ($LASTEXITCODE -ne 0) { throw 'makensis' }
+          Copy-Item installer\PDFEditor-Windows7.exe .
+          ./tests/win7-instalacja.ps1 -Setup PDFEditor-Windows7.exe -Regular PDFEditor-Windows.exe -Key PakerEditor -Exe PakerEditor.exe -Folder 'PDF Editor by Paker' -Version $env:VERSION -Window PakerOkno
 
       - name: Wersja przenośna (ZIP)
         run: |
@@ -124,6 +146,7 @@ jobs:
             echo "| Platforma / Platform | Pobierz / Download |"
             echo "|---|---|"
             echo "| 💻 **Windows** 10/11 | [PDFEditor-Windows.exe]($B/PDFEditor-Windows.exe) |"
+            echo "| 💻 **Windows** 7, 8.1, 32-bit (test) | [PDFEditor-Windows7.exe]($B/PDFEditor-Windows7.exe) |"
             echo "| 📱 **Android** 8+ | [PDFEditor-Android.apk]($B/PDFEditor-Android.apk) |"
             echo "| 🐧 **Linux** (AppImage) | [PDFEditor-Linux.AppImage]($B/PDFEditor-Linux.AppImage) |"
             echo "| 🍎 **macOS** 11+ | [Apple Silicon (M1–M4)]($B/PDFEditor-macOS-AppleSilicon.dmg) · [Intel]($B/PDFEditor-macOS-Intel.dmg) |"
@@ -132,9 +155,9 @@ jobs:
             echo
           } > release-body.md
           {
-            echo "Windows 10: program uruchamia się także na komputerach bez składnika Microsoft Edge WebView2. Wcześniej okno pokazywało się na chwilę i znikało; teraz instalator sam dodaje brakujący składnik."
+            echo "Nowość: osobny plik PDFEditor-Windows7.exe dla starszych komputerów – 32-bitowy, od Windows 7 (wersja testowa). Nie był sprawdzony na prawdziwym Windows 7. Korzysta ze starszego silnika bez nowych poprawek bezpieczeństwa, więc na Windows 10 i 11 (64 bity) wybierz zwykły plik."
             echo
-            echo "Windows 10: the program now starts on computers without the Microsoft Edge WebView2 component. Previously the window appeared briefly and vanished; the installer now adds the missing component."
+            echo "New: a separate PDFEditor-Windows7.exe for older computers – 32-bit, from Windows 7 (test version). It has not been checked on a real Windows 7. It uses an older engine without new security fixes, so on 64-bit Windows 10 and 11 choose the regular file."
             echo
           } >> release-body.md
 
@@ -146,6 +169,7 @@ jobs:
           path: |
             release-body.md
             PDFEditor-Windows.exe
+            PDFEditor-Windows7.exe
             installer/PakerEditor-Setup-${{ env.VERSION }}.exe
             PDFEditor-${{ env.VERSION }}-przenosny.zip
             PDFEditor-${{ env.VERSION }}-Store.msix
