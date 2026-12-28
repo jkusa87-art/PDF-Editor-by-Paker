@@ -236,6 +236,62 @@ LangString M_SHORTCUT ${LANG_TURKISH} "Ücretsiz PDF düzenleyici – sayfalar, 
 LangString M_SHORTCUT ${LANG_SIMPCHINESE} "免费 PDF 编辑器——页面、合并、拆分"
 
 ; Uruchomienie programu na koncie użytkownika (bez uprawnień administratora) – przez Eksploratora.
+LangString M_WEBVIEW ${LANG_POLISH} "Instalowanie składnika Microsoft Edge WebView2 (może potrwać kilka minut)…"
+LangString M_WEBVIEW ${LANG_ENGLISH} "Installing the Microsoft Edge WebView2 component (this may take a few minutes)…"
+LangString M_WEBVIEW ${LANG_GERMAN} "Microsoft Edge WebView2 wird installiert (kann einige Minuten dauern)…"
+LangString M_WEBVIEW ${LANG_FRENCH} "Installation du composant Microsoft Edge WebView2 (quelques minutes)…"
+LangString M_WEBVIEW ${LANG_SPANISH} "Instalando el componente Microsoft Edge WebView2 (puede tardar unos minutos)…"
+LangString M_WEBVIEW ${LANG_ITALIAN} "Installazione del componente Microsoft Edge WebView2 (può richiedere alcuni minuti)…"
+LangString M_WEBVIEW ${LANG_PORTUGUESEBR} "Instalando o componente Microsoft Edge WebView2 (pode levar alguns minutos)…"
+LangString M_WEBVIEW ${LANG_DUTCH} "Microsoft Edge WebView2 wordt geïnstalleerd (dit kan enkele minuten duren)…"
+LangString M_WEBVIEW ${LANG_CZECH} "Instaluje se součást Microsoft Edge WebView2 (může trvat několik minut)…"
+LangString M_WEBVIEW ${LANG_SLOVAK} "Inštaluje sa súčasť Microsoft Edge WebView2 (môže trvať niekoľko minút)…"
+LangString M_WEBVIEW ${LANG_UKRAINIAN} "Встановлення компонента Microsoft Edge WebView2 (може тривати кілька хвилин)…"
+LangString M_WEBVIEW ${LANG_RUSSIAN} "Установка компонента Microsoft Edge WebView2 (может занять несколько минут)…"
+LangString M_WEBVIEW ${LANG_TURKISH} "Microsoft Edge WebView2 bileşeni kuruluyor (birkaç dakika sürebilir)…"
+LangString M_WEBVIEW ${LANG_SIMPCHINESE} "正在安装 Microsoft Edge WebView2 组件(可能需要几分钟)…"
+
+; ───── składnik WebView2 (okno programu) ─────
+; Windows 11 ma go zawsze, Windows 10 nie zawsze. $0 = "1", gdy jest wpis i prawdziwe pliki
+; (sam wpis zostaje po programach „odchudzających” Windows, a instalator Microsoftu uznaje wtedy, że nie ma nic do zrobienia).
+!define WV2KEY "SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+Function WebViewCheck
+  Push $1
+  Push $2
+  StrCpy $0 ""
+  SetRegView 32
+  ReadRegStr $1 HKLM "${WV2KEY}" "pv"
+  ReadRegStr $2 HKLM "${WV2KEY}" "location"
+  ${If} $1 != ""
+  ${AndIf} $1 != "0.0.0.0"
+    ${If} $2 == ""
+      StrCpy $2 "$PROGRAMFILES32\Microsoft\EdgeWebView\Application"
+    ${EndIf}
+    ${If} ${FileExists} "$2\$1\msedgewebview2.exe"
+      StrCpy $0 "1"
+    ${Else}
+      DeleteRegValue HKLM "${WV2KEY}" "pv"
+    ${EndIf}
+  ${EndIf}
+  SetRegView 64
+  Pop $2
+  Pop $1
+FunctionEnd
+
+Function WebViewInstall
+  Call WebViewCheck
+  ${If} $0 != "1"
+    DetailPrint "$(M_WEBVIEW)"
+    InitPluginsDir
+    File "/oname=$PLUGINSDIR\MicrosoftEdgeWebview2Setup.exe" "MicrosoftEdgeWebview2Setup.exe"
+    ; bez internetu się nie uda – wtedy program sam zaproponuje instalację przy pierwszym uruchomieniu
+    ClearErrors
+    ExecWait '"$PLUGINSDIR\MicrosoftEdgeWebview2Setup.exe" /silent /install' $0
+    DetailPrint "WebView2: $0"
+    ClearErrors
+  ${EndIf}
+FunctionEnd
+
 Function RunAsUser
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\${EXE}"'
 FunctionEnd
@@ -269,6 +325,7 @@ Section "Program" SecMain
 
   ; „Otwórz za pomocą” (PDF i zdjęcia) i „Edytuj w PDF Editor” w menu Eksploratora – bez zmiany domyślnego programu do PDF
   WriteRegStr HKLM "Software\Classes\Applications\${EXE}" "FriendlyAppName" "${APPNAME}"
+  WriteRegStr HKLM "Software\Classes\Applications\${EXE}\DefaultIcon" "" "$INSTDIR\pakereditor.ico"
   WriteRegStr HKLM "Software\Classes\Applications\${EXE}\shell\open\command" "" '"$INSTDIR\${EXE}" "%1"'
   WriteRegStr HKLM "Software\Classes\Applications\${EXE}\SupportedTypes" ".pdf" ""
   WriteRegStr HKLM "Software\Classes\Applications\${EXE}\SupportedTypes" ".jpg" ""
@@ -296,6 +353,11 @@ Section "Program" SecMain
   WriteRegDWORD HKLM "${UNINSTKEY}" "EstimatedSize" "$0"
 
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  ; Windows zapamiętuje ikony, także te, których raz nie udało się wczytać (np. w trakcie aktualizacji)
+  System::Call 'shell32::SHChangeNotify(i 0x00002000, i 0x1005, w "$INSTDIR\${EXE}", p 0)'
+  nsExec::Exec '"$SYSDIR\ie4uinit.exe" -show'
+
+  Call WebViewInstall
 SectionEnd
 
 ; po cichej aktualizacji z programu (/S /RUN) – uruchom nową wersję na koncie użytkownika

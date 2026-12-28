@@ -22,6 +22,8 @@ internal static class Program
             if (f.StartsWith("file://", StringComparison.OrdinalIgnoreCase)) f = new Uri(f).LocalPath;
             return Path.GetFullPath(f);
         }).ToList();
+        // Windows 10 bez składnika WebView2: najpierw go doinstaluj (inaczej okno znika zaraz po otwarciu)
+        if (OperatingSystem.IsWindows() && !WebViewRuntime.Ensure()) return;
         PakerFolder.Init("Edytor PDF", "PDF Editor", k => AppSettings.GetString(k, ""), AppSettings.SetString);
         new EditorWindow(files).Run();
     }
