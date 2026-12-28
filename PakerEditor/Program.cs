@@ -54,7 +54,7 @@ internal sealed class EditorWindow
             .SetMinSize(420, 420)
             .Center()
             .SetMaximized(size.max)
-            .SetContextMenuEnabled(false)
+            .SetContextMenuEnabled(true)
             .SetDevToolsEnabled(Environment.GetEnvironmentVariable("PAKER_DEVTOOLS") == "1")
             .SetTemporaryFilesPath(AppSettings.WebDataDir)
             .SetIconFile(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "pakereditor.ico" : "pakereditor.png"))
