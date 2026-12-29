@@ -7,7 +7,7 @@
   <a href="https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest"><img src="https://img.shields.io/github/v/release/jkusa87-art/PDF-Editor-by-Paker?label=pobierz&style=for-the-badge&color=f08a24" alt="Najnowsza wersja"></a>
   <a href="https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases"><img src="https://img.shields.io/github/downloads/jkusa87-art/PDF-Editor-by-Paker/total?label=pobrania&style=for-the-badge" alt="Liczba pobrań"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/licencja-GPL%20v3-green?style=for-the-badge" alt="GPL v3"></a>
-  <img src="https://img.shields.io/badge/działa%20na-Windows%20%7C%20Android%20%7C%20Linux%20%7C%20macOS-blue?style=for-the-badge" alt="Windows | Android | Linux | macOS">
+  <img src="https://img.shields.io/badge/działa%20na-Windows%20%7C%20Android%20%7C%20Linux-blue?style=for-the-badge" alt="Windows | Android | Linux">
   <a href="https://pakersoft.com/pomoc/?app=pdf-editor&lang=pl"><img src="https://img.shields.io/badge/instrukcja-jak%20to%20działa-7c3aed?style=for-the-badge" alt="Instrukcja: jak to działa"></a>
   <a href="https://pakersoft.com/?app=pdf-editor"><img src="https://img.shields.io/badge/strona-pakersoft.com-c2410c?style=for-the-badge" alt="pakersoft.com"></a>
 </p>
@@ -28,8 +28,6 @@ Zawsze najnowsza wersja. Za darmo i bez konta.
 | **Windows 7, 8.1 i komputery 32-bitowe (wersja testowa)** | [`PDFEditor-Windows7.exe`](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Windows7.exe) |
 | **Android** | [`PDFEditor-Android.apk`](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Android.apk) |
 | **Linux** | [`PDFEditor-Linux.AppImage`](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Linux.AppImage) |
-| **macOS** | [`PDFEditor-macOS-AppleSilicon.dmg`](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-macOS-AppleSilicon.dmg) |
-| **macOS** | [`PDFEditor-macOS-Intel.dmg`](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-macOS-Intel.dmg) |
 
 Windows może pokazać ostrzeżenie SmartScreen, bo pliki nie mają płatnego podpisu cyfrowego. Sumy kontrolne są w pliku `SHA256SUMS.txt` przy wydaniu.
 
@@ -103,7 +101,6 @@ Z rodziny programów <a href="https://github.com/jkusa87-art/Paker">Paker</a>.<b
 | 💻 | **Windows** 10 / 11 | [PDFEditor-Windows.exe](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Windows.exe) |
 | 📱 | **Android** 8 i nowszy | [PDFEditor-Android.apk](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Android.apk) |
 | 🐧 | **Linux** (AppImage) | [PDFEditor-Linux.AppImage](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-Linux.AppImage) |
-| 🍎 | **macOS** 11+ (Apple Silicon i Intel) | [PDFEditor-macOS-AppleSilicon.dmg](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-macOS-AppleSilicon.dmg) · [PDFEditor-macOS-Intel.dmg](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest/download/PDFEditor-macOS-Intel.dmg) |
 
 Wersja przenośna, paczka `.deb` i `tar.gz` – na stronie [wydań](https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/latest).
 
@@ -171,14 +168,12 @@ Program raz na dobę sprawdza, czy jest nowa wersja, i proponuje aktualizację j
 
 - Edycja: tekst (też poprawianie istniejącego), obrazy (przesuwanie, zmiana rozmiaru, usuwanie), zakreślanie/podkreślanie/przekreślanie, pisak, podpis, wypełnianie formularzy, prostokąty i wizualne zasłanianie treści (nie jest to bezpieczna redakcja danych).
 - `web/` – wspólny interfejs (HTML/JS): [pdf.js](https://github.com/mozilla/pdf.js) (Mozilla, Apache 2.0) pokazuje strony, a [pdf-lib](https://github.com/cantoo-scribe/pdf-lib) (MIT) zmienia dokument; `scripts/fetch-libs.sh` pobiera obie biblioteki
-- `PakerEditor/` – program na Windows, Linuxa i macOS (.NET 8 + [Photino](https://github.com/tryphotino/photino.NET): WebView2 / WebKitGTK / WKWebView)
+- `PakerEditor/` – program na Windows i Linuxa (.NET 8 + [Photino](https://github.com/tryphotino/photino.NET): WebView2 / WebKitGTK / WKWebView)
 - `PakerEditorAndroid/` – aplikacja na Androida (.NET 8 for Android + WebView)
 - `installer/` – instalator Windows (NSIS), `packaging/linux/` – AppImage, .deb, tar.gz
 
 Na Linuxie program korzysta z systemowej biblioteki WebKitGTK 4.1
 (`sudo apt install libwebkit2gtk-4.1-0` – paczka `.deb` instaluje ją sama).
-
-Na macOS program nie jest jeszcze podpisany kontem Apple Developer: przy pierwszym uruchomieniu kliknij go prawym przyciskiem → **Otwórz** (albo zezwól w Ustawienia systemowe → Prywatność i ochrona).
 
 ## Licencja
 

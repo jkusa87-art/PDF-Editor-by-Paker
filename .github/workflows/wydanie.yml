@@ -149,7 +149,6 @@ jobs:
             echo "| 💻 **Windows** 7, 8.1, 32-bit (test) | [PDFEditor-Windows7.exe]($B/PDFEditor-Windows7.exe) |"
             echo "| 📱 **Android** 8+ | [PDFEditor-Android.apk]($B/PDFEditor-Android.apk) |"
             echo "| 🐧 **Linux** (AppImage) | [PDFEditor-Linux.AppImage]($B/PDFEditor-Linux.AppImage) |"
-            echo "| 🍎 **macOS** 11+ | [Apple Silicon (M1–M4)]($B/PDFEditor-macOS-AppleSilicon.dmg) · [Intel]($B/PDFEditor-macOS-Intel.dmg) |"
             echo
             echo "Pozostałe pliki (wersja przenośna, .deb, tar.gz, pakiet MSIX dla Microsoft Store) są niżej w sekcji Assets."
             echo
@@ -307,48 +306,11 @@ jobs:
             dist-linux/PDFEditor-*-linux-x64.tar.gz
             dist-linux/pdf-editor-by-paker_*_amd64.deb
 
-  macos:
-    needs: qa
-    runs-on: macos-latest # oba obrazy na jednej maszynie: drugiej GitHub często nie przydziela na czas
-    steps:
-      - uses: actions/checkout@v4
-      - name: Znacznik wydania
-        shell: bash
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            T="v$(python3 scripts/check-apk-version.py projects)"
-          else
-            T="${{ inputs.tag || github.ref_name }}"; T="${T#wydaj-}"
-          fi
-          echo "TAG=$T" >> "$GITHUB_ENV"
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Program i obraz .dmg
-        run: |
-          bash scripts/fetch-libs.sh
-          for a in arm64 x64; do bash packaging/macos/build-macos.sh "${TAG#v}" $a; done
-          cd dist-macos
-          cp PDFEditor-*-AppleSilicon.dmg PDFEditor-macOS-AppleSilicon.dmg; cp PDFEditor-*-Intel.dmg PDFEditor-macOS-Intel.dmg
-
-      - name: Przekazanie obrazu macOS
-        uses: actions/upload-artifact@v4
-        with:
-          name: delivery-macos
-          if-no-files-found: error
-          path: dist-macos/PDFEditor-macOS-*.dmg
-
   publish:
-    needs: [windows, android, linux, macos]
-    # Gdy GitHub nie przydzieli komputera Mac (zadanie anulowane), wydanie nie czeka: dla macOS zostają pliki z poprzedniej wersji.
+    needs: [windows, android, linux]
     if: >-
       always() && (github.event_name == 'push' && startsWith(github.ref_name, 'wydaj-v')) &&
-      needs.windows.result == 'success' && needs.android.result == 'success' && needs.linux.result == 'success' &&
-      needs.macos.result != 'skipped'
+      needs.windows.result == 'success' && needs.android.result == 'success' && needs.linux.result == 'success'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -358,16 +320,6 @@ jobs:
         with:
           pattern: delivery-*
           path: packages
-      - name: Pliki Apple z poprzedniej wersji
-        if: needs.macos.result != 'success'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          old=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
-          mkdir -p packages/macos
-          ls packages/macos/PDFEditor-macOS-*.dmg >/dev/null 2>&1 || gh release download "$old" --repo "$GITHUB_REPOSITORY" --dir packages/macos --pattern 'PDFEditor-macOS-*.dmg'
-          printf '\nmacOS: w tym wydaniu są pliki z wersji %s. / macOS: this release carries the files from version %s.\n' "${old#v}" "${old#v}" >> "$(find packages -name release-body.md | head -1)"
       - name: Weryfikacja kompletu instalatorów i sumy SHA-256
         env:
           REF_TAG: ${{ inputs.tag || github.ref_name }}

@@ -20,8 +20,6 @@ def expected(app, tag):
         f"{prefix}-{v}-linux-x64.tar.gz", f"{prefix}-{v}-x86_64.AppImage",
         f"{prefix}-Linux.AppImage", f"pdf-{app}-by-paker_{v}_amd64.deb",
     }
-    if app == "editor":
-        names |= {f"{prefix}-macOS-AppleSilicon.dmg", f"{prefix}-macOS-Intel.dmg"}
     return names
 
 

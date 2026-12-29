@@ -231,33 +231,3 @@ jobs:
             dist-linux/*.AppImage
             dist-linux/*.tar.gz
           retention-days: 14
-
-  macos:
-    needs: qa
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Numer wersji
-        run: |
-          V="${{ inputs.version }}"
-          if [ -z "$V" ]; then V="${GITHUB_REF_NAME#test-}"; fi
-          echo "VERSION=$V" >> "$GITHUB_ENV"
-
-      - name: Biblioteki PDF (pdf.js, pdf-lib)
-        run: bash scripts/fetch-libs.sh
-
-      - name: Program i obraz .dmg
-        run: for a in arm64 x64; do bash packaging/macos/build-macos.sh "$VERSION" $a; done
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: PDFEditor-macOS-test-${{ env.VERSION }}
-          path: dist-macos/*.dmg
-          retention-days: 14

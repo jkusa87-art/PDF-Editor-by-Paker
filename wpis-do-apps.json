@@ -81,26 +81,24 @@
     "zh": "旋转、删除和重排页面,合并与拆分文件,将图片转为 PDF、PDF 转为图片,添加页码、水印和密码,并压缩文件大小。一切都留在您的设备上。"
   },
   "platforms": {
-    "pl": "Windows · macOS · Android · Linux · przeglądarka",
-    "en": "Windows · macOS · Android · Linux · web",
-    "de": "Windows · macOS · Android · Linux · Web",
-    "fr": "Windows · macOS · Android · Linux · web",
-    "es": "Windows · macOS · Android · Linux · web",
-    "it": "Windows · macOS · Android · Linux · web",
-    "pt": "Windows · macOS · Android · Linux · web",
-    "nl": "Windows · macOS · Android · Linux · web",
-    "cs": "Windows · macOS · Android · Linux · prohlížeč",
-    "sk": "Windows · macOS · Android · Linux · prehliadač",
-    "uk": "Windows · macOS · Android · Linux · браузер",
-    "ru": "Windows · macOS · Android · Linux · браузер",
-    "tr": "Windows · macOS · Android · Linux · tarayıcı",
-    "zh": "Windows · macOS · Android · Linux · 网页版"
+    "pl": "Windows · Android · Linux · przeglądarka",
+    "en": "Windows · Android · Linux · web",
+    "de": "Windows · Android · Linux · Web",
+    "fr": "Windows · Android · Linux · web",
+    "es": "Windows · Android · Linux · web",
+    "it": "Windows · Android · Linux · web",
+    "pt": "Windows · Android · Linux · web",
+    "nl": "Windows · Android · Linux · web",
+    "cs": "Windows · Android · Linux · prohlížeč",
+    "sk": "Windows · Android · Linux · prehliadač",
+    "uk": "Windows · Android · Linux · браузер",
+    "ru": "Windows · Android · Linux · браузер",
+    "tr": "Windows · Android · Linux · tarayıcı",
+    "zh": "Windows · Android · Linux · 网页版"
   },
   "privacy": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/blob/main/PRIVACY.md",
   "downloads": {
-    "linux": "PDFEditor-Linux.AppImage",
-    "mac-arm": "PDFEditor-macOS-AppleSilicon.dmg",
-    "mac-x86": "PDFEditor-macOS-Intel.dmg"
+    "linux": "PDFEditor-Linux.AppImage"
   },
   "section": "biuro"
 }
