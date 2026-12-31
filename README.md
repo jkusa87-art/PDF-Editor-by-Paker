@@ -121,6 +121,8 @@ albo o płatną subskrypcję, żeby zwyczajnie obrócić stronę. **PDF Editor b
 - ✂️ **dzielenie** – co stronę, co N stron albo według zakresów (np. 1-3, 5, 8-10)
 - 🖼️ **zdjęcia → PDF** (JPG, PNG i inne) oraz **PDF → JPG / PNG**
 - 🧰 **więcej narzędzi**: przycinanie, rozmiar kartki, kilka stron na kartce, broszura, nagłówek i stopka, odcienie szarości, zablokowanie formularza, usuwanie pustych stron, zmiana kolejności, zapis samego tekstu i wyjmowanie obrazów
+- 📝 **zamiana PDF na Worda** (.docx) – akapity, listy, tabele, kolumny, obrazy, nagłówki i stopki do dalszej edycji; tekst ze skanów odczytuje OCR (polski i angielski)
+- 🔍 **porównywanie dwóch PDF** – oba pliki obok siebie, zaznaczone dodane, usunięte i zmienione słowa oraz różnice w obrazach, raport do zapisania w PDF
 - 🔢 **numery stron** i 💧 **znak wodny** (z polskimi znakami)
 - 🗜️ **zmniejszanie rozmiaru** pliku (przekompresowanie obrazów)
 - 🔒 **hasło** – dodaj (AES-256) albo zdejmij; edycja właściwości dokumentu (tytuł, autor)
@@ -132,6 +134,9 @@ albo o płatną subskrypcję, żeby zwyczajnie obrócić stronę. **PDF Editor b
 - Białe i czarne kształty jedynie zasłaniają treść. Dane pod nimi mogą nadal istnieć w PDF-ie. Nie używaj ich do anonimizacji.
 - OCR rozpoznaje tekst na nieobróconych skanach; poprawka jest nanoszona na obraz. Nie gwarantuje identycznego kroju ani pełnego rozpoznania.
 - W trudnych dokumentach część tekstu (np. zagnieżdżone obiekty Form XObject) może być tylko zasłonięta. Podpisy cyfrowe mogą zostać unieważnione przez edycję.
+
+- Zamiana na Worda odtwarza układ z położenia liter na stronie. Skomplikowane strony (nietypowe tabele, ozdobne tła) mogą wymagać poprawek, a czcionki, których zwykle nie ma na komputerze, są zastępowane podobnymi.
+- Porównywanie obrazów i rysunków działa na stronach, na których tekst się nie przesunął; na pozostałych porównywany jest sam tekst.
 
 ## Testy regresji
 

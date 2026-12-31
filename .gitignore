@@ -9,3 +9,4 @@ web/_*
 *.user
 .vs/
 global.json
+__pycache__/

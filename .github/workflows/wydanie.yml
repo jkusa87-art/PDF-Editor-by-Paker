@@ -154,9 +154,15 @@ jobs:
             echo
           } > release-body.md
           {
-            echo "Nowość: osobny plik PDFEditor-Windows7.exe dla starszych komputerów – 32-bitowy, od Windows 7 (wersja testowa). Nie był sprawdzony na prawdziwym Windows 7. Korzysta ze starszego silnika bez nowych poprawek bezpieczeństwa, więc na Windows 10 i 11 (64 bity) wybierz zwykły plik."
+            echo "Nowości (przycisk Więcej):"
+            echo "- Zamień na Worda: zapisuje plik .docx z akapitami, listami, tabelami, kolumnami i obrazami; tekst ze skanów odczytuje OCR (polski i angielski). Skomplikowany układ może wymagać poprawek."
+            echo "- Porównaj dwa PDF: oba pliki obok siebie, zaznaczone zmiany, lista różnic i raport PDF."
             echo
-            echo "New: a separate PDFEditor-Windows7.exe for older computers – 32-bit, from Windows 7 (test version). It has not been checked on a real Windows 7. It uses an older engine without new security fixes, so on 64-bit Windows 10 and 11 choose the regular file."
+            echo "New (under More):"
+            echo "- Convert to Word: saves a .docx file with paragraphs, lists, tables, columns and images; text in scans is read with OCR (Polish and English). A complex layout may need touching up."
+            echo "- Compare two PDFs: both files side by side, changes marked, a list of differences and a PDF report."
+            echo
+            echo "PDFEditor-Windows7.exe: starsze komputery, 32 bity, od Windows 7 (wersja testowa, niesprawdzona na prawdziwym Windows 7) / older computers, 32-bit, from Windows 7 (test version, not checked on a real Windows 7)."
             echo
           } >> release-body.md
 

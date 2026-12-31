@@ -123,6 +123,8 @@ account or a paid subscription just to rotate a page. **PDF Editor by Paker** do
 - ✂️ **split** – every page, every N pages, or by ranges (e.g. 1-3, 5, 8-10)
 - 🖼️ **pictures → PDF** (JPG, PNG and more) and **PDF → JPG / PNG**
 - 🧰 **more tools**: crop, page size, several pages per sheet, booklet, header and footer, grayscale, locking forms, removing blank pages, changing the order, saving text only and extracting images
+- 📝 **PDF to Word** (.docx) – paragraphs, lists, tables, columns, images, headers and footers you can go on editing; text in scans is read with OCR (Polish and English). Complex pages may need touching up
+- 🔍 **compare two PDFs** – both files side by side with added, removed and changed words marked, image differences too, and a PDF report to save
 - 🔢 **page numbers** and 💧 **watermark** (accented letters supported)
 - 🗜️ **reduce file size** (recompresses images)
 - 🔒 **password** – add (AES-256) or remove; edit document properties (title, author)

@@ -401,7 +401,7 @@ public class MainActivity : Activity
             foreach (var (name, data) in items)
             {
                 string ext = Path.GetExtension(name).ToLowerInvariant();
-                string mime = ext switch { ".pdf" => "application/pdf", ".png" => "image/png", ".jpg" or ".jpeg" => "image/jpeg", _ => "application/octet-stream" };
+                string mime = ext switch { ".pdf" => "application/pdf", ".png" => "image/png", ".jpg" or ".jpeg" => "image/jpeg", ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document", _ => "application/octet-stream" };
                 var doc = Android.Provider.DocumentsContract.CreateDocument(ContentResolver!, parent, mime, name)
                           ?? throw new IOException(Lang.T("Nie można utworzyć pliku") + " " + name);
                 using var os = ContentResolver!.OpenOutputStream(doc, "wt") ?? throw new IOException(Lang.T("Nie można zapisać pliku") + " " + name);
