@@ -25,7 +25,12 @@ internal static class Program
         // Windows 10 bez składnika WebView2: najpierw go doinstaluj (inaczej okno znika zaraz po otwarciu)
         if (OperatingSystem.IsWindows() && !WebViewRuntime.Ensure()) return;
         PakerFolder.Init("Edytor PDF", "PDF Editor", k => AppSettings.GetString(k, ""), AppSettings.SetString);
-        new EditorWindow(files).Run();
+        // praca zapamiętana przed aktualizacją: każde okno osobno; plik podany przy uruchomieniu ma własne okno
+        (string, JsonObject)? kept = null;
+        if (files.Count == 0) foreach (var d in Wznowienie.Waiting()) if ((kept = Wznowienie.Claim(d)) != null) break;
+        if (args.Contains("--wznow")) { if (kept == null) return; }
+        else foreach (var _ in Wznowienie.Waiting()) Platform.Start(Environment.ProcessPath!, "--wznow");
+        new EditorWindow(files, kept).Run();
     }
 }
 
@@ -38,13 +43,14 @@ internal sealed class EditorWindow
     private List<string> _startFiles;
     private bool _dirty;
     private bool _closeConfirmed;
+    private (string, JsonObject)? _kept;
 
     public static string Version =>
         typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
 
-    public EditorWindow(List<string> startFiles)
+    public EditorWindow(List<string> startFiles, (string, JsonObject)? kept)
     {
-        _startFiles = startFiles;
+        _startFiles = startFiles; _kept = kept;
         _server = new LocalServer(Path.Combine(AppContext.BaseDirectory, "web"), _prefs);
         var size = AppSettings.WindowSize;
 
@@ -66,8 +72,9 @@ internal sealed class EditorWindow
 
     public void Run()
     {
-        _win.Load(_server.BaseUrl + "index.html" + (_startFiles.Count > 0 ? "?open=1" : ""));
+        _win.Load(_server.BaseUrl + "index.html" + (_startFiles.Count > 0 || _kept != null ? "?open=1" : ""));
         _win.WaitForClose();
+        Wznowienie.Stop();
         _server.Dispose();
     }
 
@@ -122,6 +129,64 @@ internal sealed class EditorWindow
         Send(response);
     }
 
+    // ───────── aktualizacja otwartego programu (Wznowienie.cs) ─────────
+    private TaskCompletionSource<bool>? _saving;
+    private string? _savedDir;
+    private readonly List<(string dir, JsonArray docs)> _restoring = new();
+
+    private Task<bool> SaveWork()
+    {
+        var done = _saving = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _win.Invoke(() => Send(new JsonObject { ["event"] = "wznowZapisz" }));
+        return done.Task;
+    }
+
+    private void WorkState(JsonObject m)
+    {
+        var done = _saving; _saving = null;
+        try
+        {
+            if (m["state"] is not JsonObject state) { done?.TrySetResult(false); return; }
+            if (done == null) return; // odpowiedź po czasie
+            if (state["docs"]!.AsArray().Count > 0)
+                _savedDir = Wznowienie.Write(state.DeepClone().AsObject(), id => TakeBlob(new JsonObject { ["blob"] = id }));
+            done.TrySetResult(true);
+        }
+        catch { done?.TrySetResult(false); }
+    }
+
+    private void CloseForUpdate()
+    {
+        _closeConfirmed = true;
+        _win.Invoke(() => _win.Close());
+        // otwarte okno systemowe (np. wybór pliku) potrafi zatrzymać zamykanie; praca jest już zapisana
+        _ = Task.Run(async () => { await Task.Delay(4000); Wznowienie.Stop(); Environment.Exit(0); });
+    }
+
+    /// <summary>Oddaje stronie dokumenty zapamiętane przed aktualizacją. Kopia znika dopiero, gdy strona potwierdzi otwarcie.</summary>
+    private void Restore((string dir, JsonObject state) kept)
+    {
+        var docs = kept.state["docs"]!.AsArray();
+        int n = _restoring.Count;
+        _restoring.Add((kept.dir, docs));
+        var list = new JsonArray();
+        foreach (var d in docs)
+        {
+            var o = d!.DeepClone().AsObject();
+            string file = (string?)o["file"] is { } f ? Path.Combine(kept.dir, Path.GetFileName(f)) : (string?)o["path"] ?? "";
+            o["url"] = File.Exists(file) ? _server.RegisterDocument(file) : null;
+            list.Add(o);
+        }
+        Send(new JsonObject { ["event"] = "wznow", ["n"] = n, ["docs"] = list, ["active"] = (int?)kept.state["active"] ?? 0 });
+    }
+
+    private void Restored(int n, int doc)
+    {
+        var (dir, docs) = _restoring[n];
+        docs[doc] = null;
+        if (docs.All(d => d == null)) Wznowienie.Remove(dir);
+    }
+
     private void Send(JsonObject msg) => _win.SendWebMessage(msg.ToJsonString());
 
     private void Error(string message) => Send(new JsonObject { ["event"] = "error", ["message"] = message });
@@ -143,6 +208,8 @@ internal sealed class EditorWindow
                 case "recoveryPut":
                 case "recoveryRemove":
                 case "recoveryGet": RecoveryMessage(m, cmd); break;
+                case "wznowStan": WorkState(m); break;
+                case "wznowGotowe": Restored((int)m["n"]!, (int)m["doc"]!); break;
                 case "settings": Lang.Set((string?)m["lang"] ?? ""); break;
                 case "ready": OnReady((bool?)m["autoUpdate"] ?? true); break;
                 case "checkUpdate": _ = Updater.CheckAsync(Send, manual: true); break;
@@ -190,6 +257,8 @@ internal sealed class EditorWindow
             // wersję z Microsoft Store aktualizuje Sklep – bez własnego aktualizatora
             ["store"] = AppEnv.IsPackaged,
         });
+        if (_kept is { } k) { Restore(k); _kept = null; }
+        Wznowienie.Listen(SaveWork, () => { _saving = null; Wznowienie.Remove(_savedDir); _savedDir = null; }, CloseForUpdate);
         for (int i = 0; i < _startFiles.Count; i++) Open(_startFiles[i], i > 0);
         _startFiles = new();
         if (autoUpdate && !AppEnv.IsPackaged) _ = Updater.CheckAsync(Send, manual: false);

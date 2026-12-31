@@ -85,6 +85,12 @@ jobs:
           if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
           & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=${{ env.VERSION }} /DSRCDIR=..\publish installer\pakereditor.nsi
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Aktualizacja otwartego programu (zapis pracy i powrót)
+        shell: pwsh
+        run: |
+          node tests/wznowienie.mjs publish
+          if ($LASTEXITCODE -ne 0) { throw 'wznowienie' }
+          ./tests/aktualizacja.ps1 -Setup "installer\PakerEditor-Setup-$env:VERSION.exe" -Key PakerEditor -Exe PakerEditor.exe -Title PDFEditor
       # Osobne wydanie 32-bitowe dla starszych Windows: .NET 6 i okno Electron 22. Wersja testowa: maszyny z Windows 7 tu nie ma.
       - name: Wydanie dla starszych Windows
         shell: pwsh

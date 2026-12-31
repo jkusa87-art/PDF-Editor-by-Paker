@@ -41,6 +41,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !endif
 !include "nsDialogs.nsh"
 !include "skroty.nsh"
+!include "wznowienie.nsh"
 
 !define MUI_ICON "pakereditor.ico"
 !define MUI_UNICON "pakereditor.ico"
@@ -326,6 +327,7 @@ Section "Program" SecMain
   SectionIn RO
   SetShellVarContext all
   ; zamknij działającą wersję (aktualizacja)
+  !insertmacro PakerZapiszPrace "PakerEditor"
   nsExec::Exec 'taskkill /im ${EXE} /f'
   Sleep 400
   ; folder instalacji zawsze kończy się na „PDF Editor by Paker” – odinstalowanie nie usunie cudzych plików
